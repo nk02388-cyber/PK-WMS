@@ -13,7 +13,7 @@ const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'n
 const currentTime=()=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date());
 const showTime=value=>String(value||'').slice(0,8)||'—';
 const showDate=value=>{if(!value)return '—';const [y,m,d]=value.split('-');return `${d}/${m}/${Number(y)+543}`;};
-let user=null,profile=null,baseSkuList=[],skuList=[],skuOverrides=[],pkSupplierBySku=new Map(),customSupplierRows=[],supplierBySku=new Map(),records=[],chosenSku=null,optionRows=[],managerOpen=false,editingSupplierId='',loadedSkuCode='';
+let user=null,profile=null,baseSkuList=[],skuList=[],skuOverrides=[],pkSupplierBySku=new Map(),customSupplierRows=[],supplierDirectoryRows=[],supplierBySku=new Map(),records=[],chosenSku=null,optionRows=[],managerOpen=false,editingSupplierId='',loadedSkuCode='';
 const setSync=(message,error=false)=>{ $('syncState').textContent=message;$('syncState').dataset.error=String(error);};
 
 async function checkAccess(){
@@ -38,7 +38,7 @@ async function loadSuppliers(){
 function rebuildSupplierMap(){supplierBySku=new Map();for(const source of [pkSupplierBySku,groupCustomSuppliers()])for(const [code,names] of source){const set=supplierBySku.get(code)||new Set();for(const name of names)set.add(name);supplierBySku.set(code,set);}}
 function groupCustomSuppliers(){const map=new Map();for(const row of customSupplierRows){const code=String(row.product_code||'').toUpperCase(),set=map.get(code)||new Set();set.add(row.supplier_name);map.set(code,set);}return map;}
 function rebuildCatalog(){const catalog=new Map(baseSkuList.map(item=>[String(item.code).trim().toUpperCase(),{...item}]));for(const row of skuOverrides)catalog.set(String(row.product_code).trim().toUpperCase(),{code:row.product_code,name:row.product_name,unit:row.unit,manual:true});skuList=[...catalog.values()].sort((a,b)=>a.code.localeCompare(b.code,'th',{numeric:true,sensitivity:'base'}));}
-async function loadManualCatalog(){const [skus,suppliers]=await Promise.all([gateway('list_skus'),gateway('list_suppliers')]);skuOverrides=Array.isArray(skus)?skus:[];customSupplierRows=Array.isArray(suppliers)?suppliers:[];rebuildCatalog();rebuildSupplierMap();}
+async function loadManualCatalog(){const [skus,suppliers,directory]=await Promise.all([gateway('list_skus'),gateway('list_suppliers'),gateway('list_supplier_directory')]);skuOverrides=Array.isArray(skus)?skus:[];customSupplierRows=Array.isArray(suppliers)?suppliers:[];supplierDirectoryRows=Array.isArray(directory)?directory:[];rebuildCatalog();rebuildSupplierMap();}
 function showSkuSuggestions(){
   const query=normalize($('skuSearch').value);const box=$('skuOptions');
   if(!query){box.hidden=true;return;}
@@ -46,11 +46,10 @@ function showSkuSuggestions(){
   box.innerHTML=optionRows.map((item,index)=>`<button type="button" role="option" aria-selected="false" data-index="${index}"><strong>${esc(item.code)}</strong><span>${esc(item.name)}</span><small>${esc(item.unit)}</small></button>`).join('');box.hidden=!optionRows.length;$('skuSearch').setAttribute('aria-expanded',String(!box.hidden));
 }
 function selectSku(item){chosenSku=item;$('skuSearch').value=`${item.code} · ${item.name}`;$('productCode').value=item.code;$('productName').value=item.name;$('unit').value=item.unit;$('skuOptions').hidden=true;$('skuSearch').setAttribute('aria-expanded','false');
-  const suppliers=[...(supplierBySku.get(item.code.toUpperCase())||[])],list=$('supplierChoices');list.replaceChildren(...suppliers.map(name=>new Option(name,name)));const hint=$('supplierHint');
-  const pkSuppliers=[...(pkSupplierBySku.get(item.code.toUpperCase())||[])],manualSuppliers=customSupplierRows.filter(row=>row.product_code.toUpperCase()===item.code.toUpperCase()).map(row=>row.supplier_name);
-  if(suppliers.length===1){$('supplier').value=suppliers[0];hint.textContent=manualSuppliers.length?'คำแนะนำรวมจาก PK WMS และรายการที่เพิ่มในสมุดรับเข้า':'แนะนำจาก Supplier ใน PK WMS สำหรับ SKU นี้';}
-  else if(suppliers.length>1){$('supplier').value='';hint.textContent=`พบ Supplier ${suppliers.length} ราย · PK WMS ${pkSuppliers.length} ราย · สมุดรับเข้า ${manualSuppliers.length} ราย · เลือกหรือพิมพ์เอง`;}
-  else{$('supplier').value='';hint.textContent='ยังไม่พบ Supplier ของ SKU นี้ · เพิ่มคำแนะนำได้ที่เมนูจัดการ SKU / Supplier';}
+  const skuSuppliers=[...(supplierBySku.get(item.code.toUpperCase())||[])],directoryNames=supplierDirectoryRows.map(row=>row.supplier_name),allSuppliers=[...new Set([...skuSuppliers,...directoryNames])],list=$('supplierChoices');list.replaceChildren(...allSuppliers.map(name=>new Option(name,name)));const hint=$('supplierHint');
+  if(skuSuppliers.length===1){$('supplier').value=skuSuppliers[0];hint.textContent=`เลือก Supplier รายอื่นจากรายชื่อทั้งหมด ${directoryNames.length} ราย หรือพิมพ์ชื่อเอง`;}
+  else if(skuSuppliers.length>1){$('supplier').value='';hint.textContent=`พบ Supplier ที่ผูกกับ SKU นี้ ${skuSuppliers.length} ราย · รายชื่อทั้งหมด ${directoryNames.length} ราย · เลือกหรือพิมพ์ชื่อเอง`;}
+  else{$('supplier').value='';hint.textContent=`ยังไม่มี Supplier ผูกกับ SKU นี้ · เลือกจากรายชื่อทั้งหมด ${directoryNames.length} ราย หรือพิมพ์ชื่อเอง`;}
 }
 function setCatalogManager(open){managerOpen=open;$('catalogManager').hidden=!open;$('openCatalogManager').setAttribute('aria-expanded',String(open));$('openSkuManager').setAttribute('aria-expanded',String(open));for(const field of $('catalogManager').querySelectorAll('.manager-card input,.manager-card select,.manager-card button'))field.disabled=!open;if(open){$('managerSupplierCode').value=chosenSku?.code||$('productCode').value||'';if($('managerSupplierCode').value)loadSkuSuppliers();$('skuManagerStatus').textContent='';$('supplierManagerStatus').textContent='';$('managerSkuCode').focus();}else $('openCatalogManager').focus();}
 function loadSkuDetails(){const code=$('managerSkuCode').value.trim().toUpperCase(),item=skuList.find(row=>row.code.toUpperCase()===code);if(!item){loadedSkuCode='';$('skuManagerStatus').textContent='ไม่พบรหัสนี้ในรายการ · กรอกชื่อสินค้าและหน่วยนับเพื่อเพิ่มใหม่';$('managerSkuName').value='';$('managerSkuUnit').value='';$('managerSkuCode').readOnly=false;return;} $('managerSkuCode').value=item.code;loadedSkuCode=code;$('managerSkuCode').readOnly=true;$('managerSkuName').value=item.name;$('managerSkuUnit').value=item.unit;$('skuManagerStatus').textContent=skuOverrides.some(row=>row.product_code.toUpperCase()===code)?'โหลด SKU ที่บันทึกไว้ · แก้ชื่อหรือหน่วยนับได้':'โหลดข้อมูล SKU จาก PK WMS แล้ว · เมื่อบันทึก ข้อมูลนี้จะใช้เฉพาะในสมุดรับเข้า';}

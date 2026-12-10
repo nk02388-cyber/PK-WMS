@@ -47,6 +47,11 @@ Deno.serve(async request=>{
       const rows=await response.json().catch(()=>null);if(!response.ok)return Response.json({error:'โหลด Supplier เพิ่มเติมไม่สำเร็จ'},{status:response.status,headers:cors});
       return Response.json({data:rows},{headers:cors});
     }
+    if(action==='list_supplier_directory'){
+      const response=await fetch(`${DB_URL}/rest/v1/packaging_supplier_directory?select=creditor_code,supplier_name&order=supplier_name.asc,creditor_code.asc&limit=5000`,{headers:{apikey:SERVICE_KEY,authorization:`Bearer ${SERVICE_KEY}`}});
+      const rows=await response.json().catch(()=>null);if(!response.ok)return Response.json({error:'โหลดรายชื่อ Supplier ไม่สำเร็จ'},{status:response.status,headers:cors});
+      return Response.json({data:rows},{headers:cors});
+    }
     if(action==='save_supplier'){
       const row=body?.supplier;if(!row||typeof row!=='object')return Response.json({error:'ข้อมูล Supplier ไม่ถูกต้อง'},{status:400,headers:cors});
       const code=String(row.product_code||'').trim().toUpperCase(),name=String(row.supplier_name||'').trim(),id=String(row.id||'');
