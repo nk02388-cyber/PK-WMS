@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f8">
   <title>สมุดบันทึกรับเข้าบรรจุภัณฑ์ · PK WMS</title>
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('pk-dashboard-theme-haulix')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
@@ -13,8 +13,28 @@
     <header class="page-head"><div class="heading-copy"><a class="back" href="../">← กลับ PK WMS</a><p class="eyebrow">PK WMS <span aria-hidden="true">/</span> บันทึกรับเข้า</p><h1>สมุดรับเข้าบรรจุภัณฑ์</h1><p class="lede">บันทึกรับเข้าด้วยตนเอง ค้นหา SKU และใช้ข้อมูล Supplier จาก PK WMS เป็นคำแนะนำ</p></div><div class="head-actions"><span id="syncState" class="sync-state" role="status">กำลังเชื่อมต่อ…</span><button type="button" id="refreshButton">รีเฟรชข้อมูล</button></div></header>
     <section id="accessMessage" class="notice" hidden></section>
     <section id="workspace" hidden>
+      <section id="catalogManager" class="panel catalog-manager" aria-labelledby="catalogManagerTitle" hidden>
+        <div class="panel-title"><div><p class="eyebrow">ข้อมูลสำหรับสมุดรับเข้า</p><h2 id="catalogManagerTitle">จัดการ SKU / Supplier</h2><p class="section-hint">ข้อมูลที่แก้ไขในเมนูนี้ใช้กับสมุดรับเข้า และไม่แก้ฐานหลักใน PK WMS</p></div><button type="button" id="closeCatalogManager">ปิดเมนู</button></div>
+        <div class="manager-grid">
+          <form id="skuManagerForm" class="manager-card">
+            <h3>เพิ่มหรือแก้ไข SKU</h3><p>กรอกรหัสเพื่อโหลดข้อมูลเดิม หรือพิมพ์รหัส ชื่อ และหน่วยนับใหม่</p>
+            <label>รหัส SKU *<span class="inline-control"><input id="managerSkuCode" maxlength="100" autocomplete="off" placeholder="รหัส SKU" required disabled><button type="button" id="loadSkuDetails" disabled>โหลด</button></span></label>
+            <label>ชื่อสินค้า *<input id="managerSkuName" maxlength="500" autocomplete="off" placeholder="ชื่อวัตถุดิบหรือบรรจุภัณฑ์" required disabled></label>
+            <label>หน่วยนับ *<input id="managerSkuUnit" maxlength="80" autocomplete="off" placeholder="เช่น ชิ้น, ใบ, ขวด" required disabled></label>
+            <div class="manager-actions"><button class="primary" id="saveManagedSku" type="submit" disabled>บันทึก SKU</button><button id="resetSkuManager" type="button" disabled>ล้าง</button><span id="skuManagerStatus" role="status" aria-live="polite"></span></div>
+          </form>
+          <form id="supplierManagerForm" class="manager-card">
+            <h3>เพิ่มหรือแก้ไข Supplier</h3><p>เลือก SKU และแก้ไขชื่อ Supplier ที่ใช้เป็นคำแนะนำในสมุดรับเข้า</p>
+            <label>รหัส SKU *<span class="inline-control"><input id="managerSupplierCode" maxlength="100" autocomplete="off" placeholder="รหัส SKU ที่ผูกกับ Supplier" required disabled><button type="button" id="loadSkuSuppliers" disabled>โหลดรายชื่อ</button></span></label>
+            <label>รายการ Supplier ที่บันทึกในสมุดรับเข้า<select id="supplierEntryPicker" disabled><option value="">เลือกเพื่อแก้ไข หรือเพิ่มชื่อใหม่</option></select></label>
+            <label>ชื่อ Supplier *<input id="managerSupplierName" maxlength="200" autocomplete="off" placeholder="ชื่อผู้ขาย / Supplier" required disabled></label>
+            <div class="manager-actions"><button class="primary" id="saveManagedSupplier" type="submit" disabled>บันทึก Supplier</button><button id="resetSupplierManager" type="button" disabled>ล้าง</button><span id="supplierManagerStatus" role="status" aria-live="polite"></span></div>
+            <p class="manager-footnote">Supplier จาก PK WMS เป็นรายการอ้างอิงเท่านั้น และแสดงเป็นคำแนะนำด้านล่าง ส่วนที่บันทึกที่นี่ใช้กับสมุดรับเข้า</p><p id="managerSupplierReference" class="manager-reference">กรอกรหัส SKU เพื่อดู Supplier อ้างอิงจาก PK WMS</p>
+          </form>
+        </div>
+      </section>
       <section class="panel form-panel" aria-labelledby="formTitle">
-        <div class="panel-title"><div><p class="eyebrow">รายการใหม่</p><h2 id="formTitle">บันทึกรายการรับเข้า</h2><p class="section-hint">กรอกช่องที่มีเครื่องหมาย * ให้ครบก่อนบันทึก</p></div><span class="source-note"><span class="source-dot"></span> Supplier อ้างอิง PK WMS</span></div>
+        <div class="panel-title"><div><p class="eyebrow">รายการใหม่</p><h2 id="formTitle">บันทึกรายการรับเข้า</h2><p class="section-hint">กรอกช่องที่มีเครื่องหมาย * ให้ครบก่อนบันทึก</p></div><div class="form-tools"><span class="source-note"><span class="source-dot"></span> Supplier อ้างอิง PK WMS</span><button type="button" id="openCatalogManager" aria-expanded="false" aria-controls="catalogManager">จัดการ SKU / Supplier</button></div></div>
         <form id="receiptForm">
           <input type="hidden" id="recordId">
           <div class="form-section"><h3>ข้อมูลการรับเข้า</h3><div class="form-grid form-grid-meta">
@@ -24,7 +44,7 @@
             <label>PO / เลขที่ใบส่งสินค้า<input id="poNo" maxlength="100" placeholder="ถ้ามี"></label>
           </div></div>
           <div class="form-section"><h3>สินค้าและจำนวนรับเข้า</h3><div class="form-grid form-grid-product">
-            <label class="sku-field">ค้นหา SKU / Keyword *<input id="skuSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skuOptions" placeholder="พิมพ์รหัสหรือชื่อสินค้า" required><span class="helper">เลือกสินค้าในรายการคำแนะนำเพื่อเติม Code, ชื่อ และหน่วย</span><div id="skuOptions" class="suggestions" role="listbox" hidden></div></label>
+            <label class="sku-field">ค้นหา SKU / Keyword *<input id="skuSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skuOptions" placeholder="พิมพ์รหัสหรือชื่อสินค้า" required><span class="helper">เลือกสินค้าในรายการคำแนะนำ หรือจัดการรายการ SKU</span><div id="skuOptions" class="suggestions" role="listbox" hidden></div><button class="text-button" id="openSkuManager" type="button" aria-expanded="false" aria-controls="catalogManager">＋ เพิ่มหรือแก้ไข SKU</button></label>
             <label>Code *<input id="productCode" maxlength="100" required readonly></label>
             <label class="wide">ชื่อวัตถุดิบ / บรรจุภัณฑ์ *<input id="productName" maxlength="500" required readonly></label>
             <label>จำนวนรับเข้า *<input id="quantity" type="number" min="0.001" max="999999999999.999" step="0.001" required inputmode="decimal"></label>
@@ -45,6 +65,6 @@
       </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=5"></script>
 </body>
 </html>

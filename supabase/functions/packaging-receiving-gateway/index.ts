@@ -26,6 +26,38 @@ Deno.serve(async request=>{
     if(!profile?.active||!['admin','user'].includes(profile.role))return Response.json({error:'บัญชี PK WMS นี้ถูกปิดใช้งาน'},{status:403,headers:cors});
     if(profile.role!=='admin'&&!profile.menu_access?.includes('incoming'))return Response.json({error:'บัญชีนี้ไม่มีสิทธิ์เมนูรับเข้า PK WMS'},{status:403,headers:cors});
     const body=await request.json();const action=body?.action;
+    if(action==='list_skus'){
+      const response=await fetch(`${DB_URL}/rest/v1/packaging_receiving_skus?select=product_code,product_name,unit,updated_at&order=product_code.asc&limit=5000`,{headers:{apikey:SERVICE_KEY,authorization:`Bearer ${SERVICE_KEY}`}});
+      const rows=await response.json().catch(()=>null);if(!response.ok)return Response.json({error:'โหลด SKU เพิ่มเติมไม่สำเร็จ'},{status:response.status,headers:cors});
+      return Response.json({data:rows},{headers:cors});
+    }
+    if(action==='save_sku'){
+      const row=body?.sku;if(!row||typeof row!=='object')return Response.json({error:'ข้อมูล SKU ไม่ถูกต้อง'},{status:400,headers:cors});
+      const code=String(row.product_code||'').trim().toUpperCase(),name=String(row.product_name||'').trim(),unit=String(row.unit||'').trim(),originalCode=String(row.original_code||'').trim().toUpperCase();
+      if(!code||code.length>100||!name||name.length>500||!unit||unit.length>80)return Response.json({error:'กรอกรหัส SKU ชื่อสินค้า และหน่วยนับให้ถูกต้อง'},{status:400,headers:cors});
+      const saved={product_code:code,product_name:name,unit,actor_id:user.id,actor_name:String(profile.username||'').trim().slice(0,100),updated_at:new Date().toISOString()};
+      const editing=!!originalCode,method=editing?'PATCH':'POST',url=editing?`${DB_URL}/rest/v1/packaging_receiving_skus?product_code=eq.${encodeURIComponent(originalCode)}`:`${DB_URL}/rest/v1/packaging_receiving_skus`;
+      const response=await fetch(url,{method,headers:{apikey:SERVICE_KEY,authorization:`Bearer ${SERVICE_KEY}`,'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify(saved)});
+      const rows=await response.json().catch(()=>null);if(!response.ok)return Response.json({error:response.status===409?'รหัส SKU ซ้ำอยู่แล้ว': 'บันทึก SKU ไม่สำเร็จ'},{status:response.status,headers:cors});
+      if(!rows?.[0])return Response.json({error:'ไม่พบ SKU เดิมที่ต้องการแก้ไข'},{status:404,headers:cors});
+      return Response.json({data:rows[0]},{headers:cors});
+    }
+    if(action==='list_suppliers'){
+      const response=await fetch(`${DB_URL}/rest/v1/packaging_receiving_suppliers?select=id,product_code,supplier_name,updated_at&order=product_code.asc,supplier_name.asc&limit=10000`,{headers:{apikey:SERVICE_KEY,authorization:`Bearer ${SERVICE_KEY}`}});
+      const rows=await response.json().catch(()=>null);if(!response.ok)return Response.json({error:'โหลด Supplier เพิ่มเติมไม่สำเร็จ'},{status:response.status,headers:cors});
+      return Response.json({data:rows},{headers:cors});
+    }
+    if(action==='save_supplier'){
+      const row=body?.supplier;if(!row||typeof row!=='object')return Response.json({error:'ข้อมูล Supplier ไม่ถูกต้อง'},{status:400,headers:cors});
+      const code=String(row.product_code||'').trim().toUpperCase(),name=String(row.supplier_name||'').trim(),id=String(row.id||'');
+      if(!code||code.length>100||!name||name.length>200||id&&!uuidPattern.test(id))return Response.json({error:'กรอกรหัส SKU และชื่อ Supplier ให้ถูกต้อง'},{status:400,headers:cors});
+      const saved={product_code:code,supplier_name:name,actor_id:user.id,actor_name:String(profile.username||'').trim().slice(0,100),updated_at:new Date().toISOString()};
+      const editing=!!id,url=editing?`${DB_URL}/rest/v1/packaging_receiving_suppliers?id=eq.${encodeURIComponent(id)}`:`${DB_URL}/rest/v1/packaging_receiving_suppliers`;
+      const response=await fetch(url,{method:editing?'PATCH':'POST',headers:{apikey:SERVICE_KEY,authorization:`Bearer ${SERVICE_KEY}`,'content-type':'application/json',prefer:'return=representation'},body:JSON.stringify(saved)});
+      const rows=await response.json().catch(()=>null);if(!response.ok)return Response.json({error:response.status===409?'Supplier นี้ถูกเพิ่มไว้แล้วสำหรับ SKU นี้':'บันทึก Supplier ไม่สำเร็จ'},{status:response.status,headers:cors});
+      if(!rows?.[0])return Response.json({error:'ไม่พบ Supplier เดิมที่ต้องการแก้ไข'},{status:404,headers:cors});
+      return Response.json({data:rows[0]},{headers:cors});
+    }
     if(action==='list'){
       const response=await fetch(`${DB_URL}/rest/v1/packaging_receipts?select=*&order=received_date.desc,received_time.desc&limit=5000`,{headers:{apikey:SERVICE_KEY,authorization:`Bearer ${SERVICE_KEY}`}});
       const rows=await response.json().catch(()=>null);if(!response.ok)return Response.json({error:'โหลดสมุดรับเข้าไม่สำเร็จ'},{status:response.status,headers:cors});
