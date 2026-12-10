@@ -3,45 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6f8">
+  <meta name="theme-color" content="#f3f6f8">
   <title>สมุดบันทึกรับเข้าบรรจุภัณฑ์ · PK WMS</title>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('pk-dashboard-theme-haulix')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
   <main class="shell">
-    <header class="page-head"><div><a class="back" href="../">← กลับ PK WMS</a><p class="eyebrow">PK WMS · BIO-COSLAB</p><h1>สมุดบันทึกรับเข้าบรรจุภัณฑ์</h1><p class="lede">กรอกข้อมูลรับเข้าเอง · รายการบันทึกซิงค์กับ Supabase · Supplier แนะนำจาก PK WMS ตาม SKU</p></div><div class="head-actions"><span id="syncState" class="sync-state" role="status">กำลังเชื่อมต่อ…</span><button type="button" id="refreshButton">รีเฟรช</button></div></header>
+    <header class="page-head"><div class="heading-copy"><a class="back" href="../">← กลับ PK WMS</a><p class="eyebrow">PK WMS <span aria-hidden="true">/</span> บันทึกรับเข้า</p><h1>สมุดรับเข้าบรรจุภัณฑ์</h1><p class="lede">บันทึกรับเข้าด้วยตนเอง ค้นหา SKU และใช้ข้อมูล Supplier จาก PK WMS เป็นคำแนะนำ</p></div><div class="head-actions"><span id="syncState" class="sync-state" role="status">กำลังเชื่อมต่อ…</span><button type="button" id="refreshButton">รีเฟรชข้อมูล</button></div></header>
     <section id="accessMessage" class="notice" hidden></section>
     <section id="workspace" hidden>
       <section class="panel form-panel" aria-labelledby="formTitle">
-        <div class="panel-title"><div><p class="eyebrow">RECEIVING LOGBOOK</p><h2 id="formTitle">บันทึกรายการรับเข้า</h2></div><span class="source-note">Supplier lookup · PK WMS</span></div>
+        <div class="panel-title"><div><p class="eyebrow">รายการใหม่</p><h2 id="formTitle">บันทึกรายการรับเข้า</h2><p class="section-hint">กรอกช่องที่มีเครื่องหมาย * ให้ครบก่อนบันทึก</p></div><span class="source-note"><span class="source-dot"></span> Supplier อ้างอิง PK WMS</span></div>
         <form id="receiptForm">
           <input type="hidden" id="recordId">
-          <div class="form-grid">
+          <div class="form-section"><h3>ข้อมูลการรับเข้า</h3><div class="form-grid form-grid-meta">
             <label>วันที่รับเข้า *<input id="receivedDate" type="date" lang="en-GB" required></label>
             <label>เวลา *<input id="receivedTime" type="time" step="1" required></label>
             <label>Receiving No. *<input id="receivingNo" maxlength="80" required placeholder="เลขที่รับเข้า"></label>
-            <label class="sku-field">ค้นหา SKU / Keyword *<input id="skuSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skuOptions" placeholder="พิมพ์รหัสหรือชื่อสินค้า" required><span class="helper">เลือกจากรายการเพื่อกรอกรหัส ชื่อ และหน่วย</span><div id="skuOptions" class="suggestions" role="listbox" hidden></div></label>
+            <label>PO / เลขที่ใบส่งสินค้า<input id="poNo" maxlength="100" placeholder="ถ้ามี"></label>
+          </div></div>
+          <div class="form-section"><h3>สินค้าและจำนวนรับเข้า</h3><div class="form-grid form-grid-product">
+            <label class="sku-field">ค้นหา SKU / Keyword *<input id="skuSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skuOptions" placeholder="พิมพ์รหัสหรือชื่อสินค้า" required><span class="helper">เลือกสินค้าในรายการคำแนะนำเพื่อเติม Code, ชื่อ และหน่วย</span><div id="skuOptions" class="suggestions" role="listbox" hidden></div></label>
             <label>Code *<input id="productCode" maxlength="100" required readonly></label>
             <label class="wide">ชื่อวัตถุดิบ / บรรจุภัณฑ์ *<input id="productName" maxlength="500" required readonly></label>
             <label>จำนวนรับเข้า *<input id="quantity" type="number" min="0.001" max="999999999999.999" step="0.001" required inputmode="decimal"></label>
             <label>หน่วยนับ *<input id="unit" maxlength="80" required readonly></label>
-            <label>PO / เลขที่ใบส่งสินค้า<input id="poNo" maxlength="100"></label>
-            <label class="wide">ผู้ขาย / Supplier *<input id="supplier" maxlength="200" list="supplierChoices" autocomplete="off" required placeholder="เลือก Supplier ที่พบใน PK WMS หรือพิมพ์เอง"><datalist id="supplierChoices"></datalist><span class="helper" id="supplierHint">เลือก SKU เพื่อค้นหาผู้ขายที่เคยบันทึกใน PK WMS</span></label>
-            <label class="wide">หมายเหตุ<textarea id="remarks" maxlength="500" rows="2"></textarea></label>
-          </div>
-          <div class="form-actions"><button class="primary" id="saveButton" type="submit">บันทึกรายการ</button><button type="button" id="cancelEdit" hidden>ยกเลิกแก้ไข</button><span id="formStatus" role="status"></span></div>
+            <label class="wide supplier-field">ผู้ขาย / Supplier *<input id="supplier" maxlength="200" list="supplierChoices" autocomplete="off" required placeholder="เลือกคำแนะนำหรือพิมพ์ชื่อผู้ขาย"><datalist id="supplierChoices"></datalist><span class="helper" id="supplierHint">เลือก SKU เพื่อค้นหาผู้ขายที่เคยบันทึกใน PK WMS</span></label>
+          </div></div>
+          <div class="form-section"><h3>รายละเอียดเพิ่มเติม</h3><div class="form-grid"><label class="wide">หมายเหตุ<textarea id="remarks" maxlength="500" rows="2" placeholder="ระบุข้อมูลเพิ่มเติม (ถ้ามี)"></textarea></label></div></div>
+          <div class="form-actions"><button class="primary" id="saveButton" type="submit">บันทึกรายการรับเข้า</button><button type="button" id="cancelEdit" hidden>ยกเลิกแก้ไข</button><span id="formStatus" role="status" aria-live="polite"></span></div>
         </form>
       </section>
       <section class="panel report-panel" aria-labelledby="reportTitle">
-        <div class="panel-title"><div><p class="eyebrow">RECEIVING HISTORY</p><h2 id="reportTitle">รายการรับเข้าบรรจุภัณฑ์</h2></div><div class="report-actions"><button type="button" id="exportButton">ส่งออก CSV</button><button type="button" id="printButton">พิมพ์รายงาน</button></div></div>
-        <div class="filters"><label>ค้นหา SKU / Keyword<input id="filterQuery" type="search" placeholder="รหัส ชื่อสินค้า Supplier หรือ PO"></label><label>ตั้งแต่วันที่<input id="filterFrom" type="date" lang="en-GB"></label><label>ถึงวันที่<input id="filterTo" type="date" lang="en-GB"></label></div>
+        <div class="panel-title report-heading"><div><p class="eyebrow">ประวัติการรับเข้า</p><h2 id="reportTitle">รายการรับเข้าบรรจุภัณฑ์</h2><p class="section-hint">เรียงจากรายการรับเข้าก่อน ไปยังรายการล่าสุด</p></div><div class="report-actions"><button type="button" id="exportButton">ดาวน์โหลด CSV</button><button type="button" id="printButton">พิมพ์รายงาน</button></div></div>
+        <div class="summary-strip" aria-label="สรุปรายการรับเข้า"><div class="summary-card"><span class="summary-icon" aria-hidden="true">▤</span><span><small>รายการทั้งหมด</small><strong id="totalStat">—</strong></span></div><div class="summary-card"><span class="summary-icon today-icon" aria-hidden="true">◷</span><span><small>รับเข้าวันนี้</small><strong id="todayStat">—</strong></span></div><div class="summary-card"><span class="summary-icon shown-icon" aria-hidden="true">⌕</span><span><small>ผลการค้นหา</small><strong id="shownStat">—</strong></span></div></div>
+        <div class="filters"><label>ค้นหารายการ<input id="filterQuery" type="search" placeholder="SKU, ชื่อสินค้า, Supplier หรือ PO"></label><label>ตั้งแต่วันที่<input id="filterFrom" type="date" lang="en-GB"></label><label>ถึงวันที่<input id="filterTo" type="date" lang="en-GB"></label></div>
         <p id="resultStatus" class="result-status" role="status" aria-live="polite"></p>
         <div class="table-wrap"><table><thead><tr><th>วันที่รับเข้า</th><th>เวลา</th><th>Receiving No.</th><th>ชื่อวัตถุดิบ</th><th>Code</th><th class="num">จำนวนรับเข้า</th><th>หน่วย</th><th>PO / ใบส่งสินค้า</th><th>ผู้ขาย Supplier</th><th>หมายเหตุ</th><th class="no-print">แก้ไข</th></tr></thead><tbody id="receiptRows"></tbody></table></div>
         <p class="count" id="recordCount"></p>
       </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=3"></script>
+  <script type="module" src="app.js?v=4"></script>
 </body>
 </html>
