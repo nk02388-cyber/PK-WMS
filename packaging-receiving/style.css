@@ -21,3 +21,10 @@
 .text-button{justify-self:start;border:0;background:transparent;color:var(--brand);font:inherit;font-size:12px;font-weight:700;padding:3px 0;min-height:30px;cursor:pointer}
 .text-button:hover{text-decoration:underline}
 @media(max-width:700px){.form-tools{justify-content:flex-start;margin-top:10px}.manager-grid{grid-template-columns:1fr}.manager-card{padding:13px}.catalog-manager .panel-title{flex-direction:column}.catalog-manager .panel-title>button{align-self:flex-start}}
+/* Keep receipt identifiers intact in the logbook table. */
+.table-wrap thead th:nth-child(3),.table-wrap thead th:nth-child(5){white-space:nowrap}
+.table-wrap tbody td:nth-child(1),.table-wrap tbody td:nth-child(2),.table-wrap tbody td:nth-child(3),.table-wrap tbody td:nth-child(5),.table-wrap tbody td:nth-child(6),.table-wrap tbody td:nth-child(7),.table-wrap tbody td:nth-child(8){white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important}
+.table-wrap tbody td:nth-child(3){min-width:128px}
+.table-wrap tbody td:nth-child(5){min-width:120px}
+.table-wrap tbody td:nth-child(8){min-width:125px}
+@media(max-width:700px){.table-wrap tbody td:nth-child(3),.table-wrap tbody td:nth-child(5){grid-column:span 2;max-width:100%;overflow-x:auto}}
