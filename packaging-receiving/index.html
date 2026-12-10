@@ -14,7 +14,7 @@
     <section id="accessMessage" class="notice" hidden></section>
     <section id="workspace" hidden>
       <section id="catalogManager" class="panel catalog-manager" aria-labelledby="catalogManagerTitle" hidden>
-        <div class="panel-title"><div><p class="eyebrow">ข้อมูลสำหรับสมุดรับเข้า</p><h2 id="catalogManagerTitle">จัดการ SKU / Supplier</h2><p class="section-hint">ข้อมูลที่แก้ไขในเมนูนี้ใช้กับสมุดรับเข้า และไม่แก้ฐานหลักใน PK WMS</p></div><button type="button" id="closeCatalogManager">ปิดเมนู</button></div>
+        <div class="panel-title"><div><p class="eyebrow">ข้อมูลสำหรับสมุดรับเข้า</p><h2 id="catalogManagerTitle">จัดการ SKU / Supplier</h2><p class="section-hint">การแก้ไขในเมนูนี้มีผลเฉพาะสมุดรับเข้า ไม่เปลี่ยนข้อมูลหลักใน PK WMS</p></div><button type="button" id="closeCatalogManager">ปิดเมนู</button></div>
         <div class="manager-grid">
           <form id="skuManagerForm" class="manager-card">
             <h3>เพิ่มหรือแก้ไข SKU</h3><p>กรอกรหัสเพื่อโหลดข้อมูลเดิม หรือพิมพ์รหัส ชื่อ และหน่วยนับใหม่</p>
@@ -29,7 +29,7 @@
             <label>รายการ Supplier ที่บันทึกในสมุดรับเข้า<select id="supplierEntryPicker" disabled><option value="">เลือกเพื่อแก้ไข หรือเพิ่มชื่อใหม่</option></select></label>
             <label>ชื่อ Supplier *<input id="managerSupplierName" maxlength="200" autocomplete="off" placeholder="ชื่อผู้ขาย / Supplier" required disabled></label>
             <div class="manager-actions"><button class="primary" id="saveManagedSupplier" type="submit" disabled>บันทึก Supplier</button><button id="resetSupplierManager" type="button" disabled>ล้าง</button><span id="supplierManagerStatus" role="status" aria-live="polite"></span></div>
-            <p class="manager-footnote">Supplier จาก PK WMS เป็นรายการอ้างอิงเท่านั้น และแสดงเป็นคำแนะนำด้านล่าง ส่วนที่บันทึกที่นี่ใช้กับสมุดรับเข้า</p><p id="managerSupplierReference" class="manager-reference">กรอกรหัส SKU เพื่อดู Supplier อ้างอิงจาก PK WMS</p>
+            <p class="manager-footnote">Supplier จาก PK WMS เป็นข้อมูลอ้างอิงและแสดงเป็นคำแนะนำ ส่วน Supplier ที่บันทึกในเมนูนี้ใช้กับสมุดรับเข้าเท่านั้น</p><p id="managerSupplierReference" class="manager-reference">กรอกรหัส SKU เพื่อดู Supplier อ้างอิงจาก PK WMS</p>
           </form>
         </div>
       </section>
@@ -56,11 +56,11 @@
         </form>
       </section>
       <section class="panel report-panel" aria-labelledby="reportTitle">
-        <div class="panel-title report-heading"><div><p class="eyebrow">ประวัติการรับเข้า</p><h2 id="reportTitle">รายการรับเข้าบรรจุภัณฑ์</h2><p class="section-hint">เรียงจากรายการรับเข้าก่อน ไปยังรายการล่าสุด</p></div><div class="report-actions"><button type="button" id="exportButton">ดาวน์โหลด CSV</button><button type="button" id="printButton">พิมพ์รายงาน</button></div></div>
+        <div class="panel-title report-heading"><div><p class="eyebrow">ประวัติการรับเข้า</p><h2 id="reportTitle">รายการรับเข้าบรรจุภัณฑ์</h2><p class="section-hint">เรียงจากรายการเก่าสุดไว้ด้านบน ไปยังรายการล่าสุดด้านล่าง</p></div><div class="report-actions"><button type="button" id="exportButton">ดาวน์โหลด CSV</button><button type="button" id="printButton">พิมพ์รายงาน</button></div></div>
         <div class="summary-strip" aria-label="สรุปรายการรับเข้า"><div class="summary-card"><span class="summary-icon" aria-hidden="true">▤</span><span><small>รายการทั้งหมด</small><strong id="totalStat">—</strong></span></div><div class="summary-card"><span class="summary-icon today-icon" aria-hidden="true">◷</span><span><small>รับเข้าวันนี้</small><strong id="todayStat">—</strong></span></div><div class="summary-card"><span class="summary-icon shown-icon" aria-hidden="true">⌕</span><span><small>ผลการค้นหา</small><strong id="shownStat">—</strong></span></div></div>
         <div class="filters"><label>ค้นหารายการ<input id="filterQuery" type="search" placeholder="SKU, ชื่อสินค้า, Supplier หรือ PO"></label><label>ตั้งแต่วันที่<input id="filterFrom" type="date" lang="en-GB"></label><label>ถึงวันที่<input id="filterTo" type="date" lang="en-GB"></label></div>
         <p id="resultStatus" class="result-status" role="status" aria-live="polite"></p>
-        <div class="table-wrap"><table><thead><tr><th>วันที่รับเข้า</th><th>เวลา</th><th>Receiving No.</th><th>ชื่อวัตถุดิบ</th><th>Code</th><th class="num">จำนวนรับเข้า</th><th>หน่วย</th><th>PO / ใบส่งสินค้า</th><th>ผู้ขาย Supplier</th><th>หมายเหตุ</th><th class="no-print">แก้ไข</th></tr></thead><tbody id="receiptRows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>วันที่รับเข้า</th><th>เวลา</th><th>Receiving No.</th><th>ชื่อวัตถุดิบ</th><th>Code</th><th class="num">จำนวนรับเข้า</th><th>หน่วย</th><th>PO / ใบส่งสินค้า</th><th>ผู้ขาย / Supplier</th><th>หมายเหตุ</th><th class="no-print">แก้ไข</th></tr></thead><tbody id="receiptRows"></tbody></table></div>
         <p class="count" id="recordCount"></p>
       </section>
     </section>
