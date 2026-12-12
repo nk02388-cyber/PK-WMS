@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f8">
   <title>สมุดบันทึกรับเข้าบรรจุภัณฑ์ · PK WMS</title>
-  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="style.css?v=9">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('pk-dashboard-theme-haulix')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
@@ -41,7 +41,7 @@
             <label>วันที่รับเข้า *<input id="receivedDate" type="date" lang="en-GB" required></label>
             <label>เวลา *<input id="receivedTime" type="time" step="1" required></label>
             <label>Receiving No. *<input id="receivingNo" maxlength="80" required placeholder="เลขที่รับเข้า"></label>
-            <label>PO / เลขที่ใบส่งสินค้า<input id="poNo" maxlength="100" placeholder="ถ้ามี"></label>
+            <label>PO / เลขที่ใบส่งสินค้า<input id="poNo" maxlength="100" list="poChoices" autocomplete="off" placeholder="ถ้ามี"><datalist id="poChoices"></datalist></label>
           </div></div>
           <div class="form-section"><h3>สินค้าและจำนวนรับเข้า</h3><div class="form-grid form-grid-product">
             <label class="sku-field">ค้นหา SKU / Keyword *<input id="skuSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skuOptions" placeholder="พิมพ์รหัสหรือชื่อสินค้า" required><span class="helper">เลือกสินค้าในรายการคำแนะนำ หรือจัดการรายการ SKU</span><div id="skuOptions" class="suggestions" role="listbox" hidden></div><button class="text-button" id="openSkuManager" type="button" aria-expanded="false" aria-controls="catalogManager">＋ เพิ่มหรือแก้ไข SKU</button></label>
@@ -51,7 +51,7 @@
             <label>หน่วยนับ *<input id="unit" maxlength="80" required readonly></label>
             <label class="wide supplier-field">ผู้ขาย / Supplier *<input id="supplier" maxlength="200" list="supplierChoices" autocomplete="off" required placeholder="เลือกคำแนะนำหรือพิมพ์ชื่อผู้ขาย"><datalist id="supplierChoices"></datalist><span class="helper" id="supplierHint">เลือก SKU เพื่อค้นหาผู้ขายที่เคยบันทึกใน PK WMS</span></label>
           </div></div>
-          <div class="form-section"><h3>รายละเอียดเพิ่มเติม</h3><div class="form-grid"><label class="wide">หมายเหตุ<textarea id="remarks" maxlength="500" rows="2" placeholder="ระบุข้อมูลเพิ่มเติม (ถ้ามี)"></textarea></label></div></div>
+          <div class="form-section"><h3>รายละเอียดเพิ่มเติม</h3><div class="form-grid"><label class="wide remarks-field">หมายเหตุ<textarea id="remarks" maxlength="500" rows="2" placeholder="ระบุข้อมูลเพิ่มเติม (ถ้ามี)"></textarea><div id="remarksOptions" class="suggestions" hidden></div></label></div></div>
           <div class="form-actions"><button class="primary" id="saveButton" type="submit">บันทึกรายการรับเข้า</button><button type="button" id="cancelEdit" hidden>ยกเลิกแก้ไข</button><span id="formStatus" role="status" aria-live="polite"></span></div>
         </form>
       </section>
@@ -65,6 +65,6 @@
       </section>
     </section>
   </main>
-  <script type="module" src="app.js?v=8"></script>
+  <script type="module" src="app.js?v=9"></script>
 </body>
 </html>

@@ -28,3 +28,4 @@
 .table-wrap tbody td:nth-child(5){min-width:120px}
 .table-wrap tbody td:nth-child(8){min-width:125px}
 @media(max-width:700px){.table-wrap tbody td:nth-child(3),.table-wrap tbody td:nth-child(5){grid-column:span 2;max-width:100%;overflow-x:auto}}
+.remarks-field{position:relative}.remarks-field .suggestions{top:calc(100% - 2px);left:0;right:0}.remarks-field .suggestions button{grid-template-columns:1fr}
