@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=11">
+  <link rel="stylesheet" href="style.css?v=12">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('pk-dashboard-theme-haulix')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
@@ -47,7 +47,7 @@
             <label>PO / เลขที่ใบส่งสินค้า<input id="poNo" maxlength="100" list="poChoices" autocomplete="off" placeholder="ถ้ามี"><datalist id="poChoices"></datalist></label>
           </div></div>
           <div class="form-section"><h3>สินค้าและจำนวนรับเข้า</h3><div class="form-grid form-grid-product">
-            <label class="sku-field">ค้นหา SKU / Keyword *<input id="skuSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skuOptions" placeholder="พิมพ์รหัสหรือชื่อสินค้า" required><span class="helper">เลือกสินค้าในรายการคำแนะนำ หรือจัดการรายการ SKU</span><div id="skuOptions" class="suggestions" role="listbox" hidden></div><button class="text-button" id="openSkuManager" type="button" aria-expanded="false" aria-controls="catalogManager">＋ เพิ่มหรือแก้ไข SKU</button></label>
+            <label class="sku-field">ค้นหา SKU / Keyword *<div class="sku-search-control"><input id="skuSearch" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="skuOptions" placeholder="พิมพ์รหัสหรือชื่อสินค้า" required><div id="skuOptions" class="suggestions" role="listbox" hidden></div></div><span class="helper">เลือกสินค้าในรายการคำแนะนำ หรือจัดการรายการ SKU</span><button class="text-button" id="openSkuManager" type="button" aria-expanded="false" aria-controls="catalogManager">＋ เพิ่มหรือแก้ไข SKU</button></label>
             <label>Code *<input id="productCode" maxlength="100" required readonly></label>
             <label class="wide">ชื่อวัตถุดิบ / บรรจุภัณฑ์ *<input id="productName" maxlength="500" required readonly></label>
             <label>จำนวนรับเข้า *<input id="quantity" type="number" min="0.001" max="999999999999.999" step="0.001" required inputmode="decimal"></label>
