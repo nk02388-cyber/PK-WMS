@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3f6f8">
   <title>สมุดบันทึกรับเข้าบรรจุภัณฑ์ · PK WMS</title>
-  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="style.css?v=8">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('pk-dashboard-theme-haulix')==='dark'?'dark':'light'}catch{document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
@@ -60,8 +60,7 @@
         <div class="summary-strip" aria-label="สรุปรายการรับเข้า"><div class="summary-card"><span class="summary-icon" aria-hidden="true">▤</span><span><small>รายการทั้งหมด</small><strong id="totalStat">—</strong></span></div><div class="summary-card"><span class="summary-icon today-icon" aria-hidden="true">◷</span><span><small>รับเข้าวันนี้</small><strong id="todayStat">—</strong></span></div><div class="summary-card"><span class="summary-icon shown-icon" aria-hidden="true">⌕</span><span><small>ผลการค้นหา</small><strong id="shownStat">—</strong></span></div></div>
         <div class="filters"><label>ค้นหารายการ<input id="filterQuery" type="search" placeholder="SKU, ชื่อสินค้า, Supplier หรือ PO"></label><label>ตั้งแต่วันที่<input id="filterFrom" type="date" lang="en-GB"></label><label>ถึงวันที่<input id="filterTo" type="date" lang="en-GB"></label></div>
         <p id="resultStatus" class="result-status" role="status" aria-live="polite"></p>
-        <p class="table-scroll-hint">เลื่อนภายในตารางเพื่อดูคอลัมน์และรายการเพิ่มเติม</p>
-        <div class="table-wrap" tabindex="0" role="region" aria-label="ตารางรายการรับเข้า เลื่อนได้แนวนอนและแนวตั้ง"><table><thead><tr><th>วันที่รับเข้า</th><th>เวลา</th><th>Receiving No.</th><th>ชื่อวัตถุดิบ</th><th>Code</th><th class="num">จำนวนรับเข้า</th><th>หน่วย</th><th>PO / ใบส่งสินค้า</th><th>ผู้ขาย / Supplier</th><th>หมายเหตุ</th><th class="no-print">แก้ไข</th></tr></thead><tbody id="receiptRows"></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>วันที่รับเข้า</th><th>เวลา</th><th>Receiving No.</th><th>ชื่อวัตถุดิบ</th><th>Code</th><th class="num">จำนวนรับเข้า</th><th>หน่วย</th><th>PO / ใบส่งสินค้า</th><th>ผู้ขาย / Supplier</th><th>หมายเหตุ</th><th class="no-print">แก้ไข</th></tr></thead><tbody id="receiptRows"></tbody></table></div>
         <p class="count" id="recordCount"></p>
       </section>
     </section>
