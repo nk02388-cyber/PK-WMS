@@ -18,8 +18,13 @@ const root=path.resolve(__dirname,'..');
    });
    await page.goto('http://localhost/');
 
-   await page.evaluate(()=>{document.documentElement.dataset.theme='dark';activateTab(document.getElementById('tab-floorplan'));openZoomModal('M-1');palletDataReady=true;palletCanEdit=true;SLOT_ITEMS['M-1'] ||= {};SLOT_ITEMS['M-1']['M1-04']=[{code:'QA-PK',name:'ถุงมือทดสอบโหมดมืด',qty:5000,unit:'คู่',receiveDate:'2026-09-11',withdrawals:[{date:'2026-10-08',qty:2000,unit:'คู่',by:'QA'}]}];openSlotEdit('M-1','M1-04');});
+   await page.evaluate(()=>{document.documentElement.dataset.theme='dark';activateTab(document.getElementById('tab-floorplan'));openZoomModal('M-1');palletDataReady=true;palletCanEdit=true;SLOT_ITEMS['M-1'] ||= {};SLOT_ITEMS['M-1']['M1-04']=[{code:'313-2-0702-612345-EXT',name:'ถุงมือทดสอบโหมดมืด',qty:5000,unit:'คู่',receiveDate:'2026-09-11',withdrawals:[{date:'2026-10-08',qty:2000,unit:'คู่',by:'QA'}]}];openSlotEdit('M-1','M1-04');});
    const row=page.locator('.fse-item-row').first();
+   const codeCell=await row.locator('.fse-item-code').evaluate(el=>({text:el.textContent,whiteSpace:getComputedStyle(el).whiteSpace,overflowWrap:getComputedStyle(el).overflowWrap,textOverflow:getComputedStyle(el).textOverflow,clientWidth:el.clientWidth,scrollWidth:el.scrollWidth}));
+   assert.equal(codeCell.text,'313-2-0702-612345-EXT','long product code stays complete');
+   assert.notEqual(codeCell.whiteSpace,'nowrap','long product code may wrap instead of being clipped');
+   assert.notEqual(codeCell.textOverflow,'ellipsis','long product code is not replaced by an ellipsis');
+   assert.ok(codeCell.scrollWidth<=codeCell.clientWidth+1,'long product code does not overflow its cell');
    const actionLayout=await row.evaluate(el=>{
     const unit=el.querySelector('.fse-item-unit-cell').getBoundingClientRect();
     const actions=el.querySelector('.fse-item-actions').getBoundingClientRect();
