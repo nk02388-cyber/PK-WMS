@@ -25,15 +25,24 @@ const root=path.resolve(__dirname,'..');
    assert.equal(codeCell.whiteSpace,'nowrap','product codes stay on one line');
    assert.ok(codeCell.scrollWidth<=codeCell.clientWidth+1,'long product code does not overflow its cell');
    assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'จัดการ','item actions start collapsed');
-   assert.equal(await row.locator('.fse-item-edit-btn').count(),0,'edit action is hidden before expanding management');
-   const collapsedActionSize=await row.locator('.fse-item-actions').evaluate(el=>({width:el.getBoundingClientRect().width,button:el.querySelector('button').getBoundingClientRect().width,border:getComputedStyle(el).borderTopColor}));
+   await page.mouse.move(10,10);
+   assert.equal(await row.locator('.fse-item-action-menu').evaluate(el=>getComputedStyle(el).opacity),'0','actions are hidden before expanding management');
+   const collapsedActionSize=await row.locator('.fse-item-actions').evaluate(el=>({width:el.getBoundingClientRect().width,button:el.querySelector('.fse-item-manage-toggle').getBoundingClientRect().width,border:getComputedStyle(el).borderTopColor}));
    assert.ok(collapsedActionSize.width<=collapsedActionSize.button+4,'collapsed management has no wide empty bordered area');
-   await row.locator('.fse-item-manage-toggle').click();
-   assert.equal(await row.locator('.fse-item-manage-toggle').getAttribute('aria-expanded'),'true');
-   assert.equal(await row.locator('.fse-item-edit-btn').count(),1,'management actions are revealed on demand');
-   assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'ซ่อน','expanded management can be collapsed again');
-   await row.locator('.fse-item-manage-toggle').click();
-   assert.equal(await row.locator('.fse-item-edit-btn').count(),0,'collapsing management hides the action buttons');
+   if(viewport.width>900){
+    await row.locator('.fse-item-actions').hover();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='1');
+    assert.equal(await row.locator('.fse-item-manage-toggle').isVisible(),true,'manage trigger stays visible while actions slide out');
+    await page.mouse.move(10,10);
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='0');
+   } else {
+    await row.locator('.fse-item-manage-toggle').click();
+    assert.equal(await row.locator('.fse-item-manage-toggle').getAttribute('aria-expanded'),'true');
+    assert.equal(await row.locator('.fse-item-action-menu').evaluate(el=>getComputedStyle(el).opacity),'1','touch users can reveal management actions');
+    assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'ซ่อน','expanded management can be collapsed again');
+    await row.locator('.fse-item-manage-toggle').click();
+    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='0');
+   }
    await row.screenshot({path:`work/stock-card-actions-hidden-${viewport.width}.png`});
    await row.locator('.fse-item-manage-toggle').click();
    const actionLayout=await row.evaluate(el=>{

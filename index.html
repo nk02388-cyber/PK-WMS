@@ -1211,8 +1211,21 @@
     box-shadow: 0 1px 2px rgba(15,23,42,.05);
   }
   .fse-item-actions:has(.fse-item-manage-toggle) {
-    width: max-content; justify-self: end; min-height: 0; padding: 0;
+    width: max-content; justify-self: end; min-height: 0; padding: 0; flex-direction: row;
     border-color: transparent; border-radius: 7px; background: transparent; box-shadow: none;
+  }
+  .fse-item-action-menu {
+    display: flex; align-items: center; gap: 2px; flex: 0 1 0; min-width: 0; max-width: 0; overflow: hidden;
+    opacity: 0; transform: translateX(8px); pointer-events: none;
+    transition: max-width .2s ease, opacity .16s ease, transform .2s ease;
+  }
+  .fse-item-actions.management-open .fse-item-action-menu { flex-basis: auto; max-width: 220px; opacity: 1; transform: translateX(0); pointer-events: auto; }
+  .fse-item-actions .fse-item-manage-toggle { flex: 0 0 auto; }
+  @media (hover:hover) and (pointer:fine) {
+    .fse-item-actions:has(.fse-item-manage-toggle):hover .fse-item-action-menu,
+    .fse-item-actions:has(.fse-item-manage-toggle):focus-within:has(:focus-visible) .fse-item-action-menu {
+      flex-basis: auto; max-width: 220px; opacity: 1; transform: translateX(0); pointer-events: auto;
+    }
   }
   .fse-item-actions .fse-item-edit-btn,
   .fse-item-actions .fse-item-withdraw-btn,
@@ -5924,16 +5937,14 @@ function renderSlotEdit() {
           ? `<button type="button" class="fse-remove-confirm-btn" data-idx="${i}">ยืนยันการลบ</button>
              <button type="button" class="fse-remove-cancel-btn" data-idx="${i}" title="ยกเลิก" aria-label="ยกเลิกการลบ ${escapeHtml(it.code)}">↩</button>`
           : `<button type="button" class="fse-item-remove" data-idx="${i}" title="ลบรายการนี้" aria-label="ลบรายการ ${escapeHtml(it.code)}">✕</button>`;
-        const managementIsOpen = managementOpenIndex === i;
+        const managementIsOpen = managementOpenIndex === i || editItemIndex === i || withdrawOpenIndex === i || returnOpenIndex === i || removeConfirmIndex === i;
         const manageToggle = `<button type="button" class="fse-item-manage-toggle" data-idx="${i}" aria-expanded="${managementIsOpen}" aria-controls="fse-item-actions-${i}">${managementIsOpen ? 'ซ่อน' : 'จัดการ'}</button>`;
 
-        const activeAction = movementEdit ? '' : editItemIndex === i ? editBtn
+        const actionControls = movementEdit ? '' : editItemIndex === i ? editBtn
           : withdrawOpenIndex === i ? withdrawBtn
           : returnOpenIndex === i ? returnBtn
           : removeConfirmIndex === i ? removeAction
-          : managementOpenIndex === i ? editBtn + withdrawBtn + returnBtn + removeAction
-          : manageToggle;
-        const visibleActions = activeAction + (managementIsOpen && !movementEdit ? manageToggle : '');
+          : editBtn + withdrawBtn + returnBtn + removeAction;
 
         return `
         <div class="fse-item-row${withdrawOpenIndex === i ? ' withdrawing' : ''}${returnOpenIndex === i ? ' returning' : ''}${removeConfirmIndex === i ? ' removing' : ''}${editItemIndex === i ? ' editing-item' : ''}">
@@ -5942,7 +5953,7 @@ function renderSlotEdit() {
           ${lotNoCell}
           ${remainingCell}
           ${unitCell}
-          <div class="fse-item-actions" id="fse-item-actions-${i}" role="group" aria-label="จัดการรายการ ${escapeHtml(it.code)}">${visibleActions}</div>
+          <div class="fse-item-actions${managementIsOpen ? ' management-open' : ''}" id="fse-item-actions-${i}" role="group" aria-label="จัดการรายการ ${escapeHtml(it.code)}"><div class="fse-item-action-menu">${actionControls}</div>${manageToggle}</div>
           ${metaLine}
           ${history}
           ${renderMovementEditForm(it, i)}
