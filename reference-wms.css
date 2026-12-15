@@ -146,5 +146,5 @@
 .viz-root #pane-incoming{overflow-x:clip}
 
 /* Department chooser background image; kept after the general theme background rules. */
-:root[data-theme] .viz-root .department-screen{background-image:linear-gradient(135deg,rgb(245 249 246 / 28%),rgb(236 244 240 / 12%)),url("assets/bcl-lab-background.jpg?v=20261215-1");background-position:center;background-size:cover;background-repeat:no-repeat}
-@media(max-width:600px){:root[data-theme] .viz-root .department-screen{background-position:58% center}}
+:root[data-theme] .viz-root :is(.department-screen,.auth-screen){background-image:linear-gradient(135deg,rgb(245 249 246 / 28%),rgb(236 244 240 / 12%)),url("assets/bcl-lab-background.jpg?v=20261215-1");background-position:center;background-size:cover;background-repeat:no-repeat}
+@media(max-width:600px){:root[data-theme] .viz-root :is(.department-screen,.auth-screen){background-position:58% center}}
