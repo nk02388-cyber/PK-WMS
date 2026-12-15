@@ -109,7 +109,8 @@
   function render() {
     ensureCurrentDay();
     const stockReady = stockSnapshotState === 'latest';
-    const reorderRows = stockReady ? (PKReorder.getRows ? PKReorder.getRows() : PKReorder.evaluate(PK_ROP_DATA,STOCK.items)).filter(row => row.status === 'alert') : [];
+    const reorderRows = stockReady && (window.PKWmsLazyData?.isLoaded('reorderPoints') ?? true)
+      ? (PKReorder.getRows ? PKReorder.getRows() : PKReorder.evaluate(window.PK_ROP_DATA || [],STOCK.items)).filter(row => row.status === 'alert') : [];
     const negative = stockReady ? negativeStock(STOCK.items) : [];
     const bomCount = stockReady ? Number(/^\s*([\d,]+)/.exec(document.getElementById('tabBadgeBompk')?.textContent || '')?.[1].replace(/,/g,'')) || 0 : 0;
     const syncProblem = document.getElementById('syncStatusBar')?.classList.contains('sync-error') || document.getElementById('syncStatusBar')?.classList.contains('sync-unavailable');
@@ -158,7 +159,10 @@
     const open = panel.hidden;
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded',String(open));
-    if (open) refreshPending();
+    if (open) {
+      refreshPending();
+      window.PKWmsLazyData?.load('reorderPoints').then(() => { window.PKReorder?.refresh(); render(); }).catch(() => {});
+    }
   });
   document.getElementById('notificationRefresh').addEventListener('click',refreshPending);
   clearButton.addEventListener('click',() => {

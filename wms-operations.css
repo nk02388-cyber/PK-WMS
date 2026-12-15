@@ -64,7 +64,7 @@
   }
   body.viz-root {
     color: var(--text-primary);
-    font-family: "Noto Sans Thai", system-ui, sans-serif;
+    font-family:Tahoma,sans-serif;
     letter-spacing: .01em;
   }
   .viz-root .dashboard-content { background: var(--page-plane); }

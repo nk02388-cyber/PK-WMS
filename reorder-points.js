@@ -60,15 +60,30 @@
   function getRows() {
     const trusted = stockSnapshotState === 'latest';
     const items = trusted ? STOCK.items : null;
-    if (!cachedRows || cachedItems !== items || cachedRules !== PK_ROP_DATA || cachedTrusted !== trusted) {
-      cachedRows = evaluate(PK_ROP_DATA,items || []);
-      cachedItems=items;cachedRules=PK_ROP_DATA;cachedTrusted=trusted;
+    const rules = root.PK_ROP_DATA || [];
+    if (!cachedRows || cachedItems !== items || cachedRules !== rules || cachedTrusted !== trusted) {
+      cachedRows = evaluate(rules,items || []);
+      cachedItems=items;cachedRules=rules;cachedTrusted=trusted;
     }
     return cachedRows;
   }
   api.getRows=getRows;
 
   function render() {
+    const dataReady = root.PKWmsLazyData?.isLoaded('reorderPoints') ?? true;
+    const dataStatus = root.PKWmsLazyData?.status('reorderPoints');
+    if (!dataReady) {
+      const loading = dataStatus !== 'error';
+      badge.textContent = loading ? 'กำลังโหลด' : 'โหลดไม่สำเร็จ';
+      notice.textContent = loading ? 'กำลังโหลดรายการจุดสั่งซื้อเมื่อเปิดเมนูนี้' : 'โหลดรายการจุดสั่งซื้อไม่สำเร็จ · ลองเปิดเมนูอีกครั้ง';
+      summary.innerHTML = `<div><strong>—</strong><span>ถึงจุดสั่งซื้อ</span></div><div><strong>—</strong><span>ควรทบทวนเกณฑ์</span></div><div><strong>—</strong><span>จับคู่สต็อกไม่ได้</span></div><div><strong>—</strong><span>รหัสในไฟล์</span></div>`;
+      if (!panel.hidden) {
+        countLabel.textContent = loading ? 'กำลังโหลดรายการจุดสั่งซื้อ…' : 'โหลดรายการไม่สำเร็จ · เลือกเมนูอื่นแล้วลองใหม่';
+        const nextHtml = `<tr><td colspan="7" class="reorder-empty">${loading ? 'กำลังโหลดข้อมูลจุดสั่งซื้อ…' : 'โหลดข้อมูลไม่สำเร็จ · ลองเปิดเมนูจุดสั่งซื้ออีกครั้ง'}</td></tr>`;
+        if (nextHtml !== tableHtml) { body.innerHTML = nextHtml; tableHtml = nextHtml; }
+      }
+      return;
+    }
     const trusted = stockSnapshotState === 'latest';
     rows = getRows();
     const totals = counts(rows);

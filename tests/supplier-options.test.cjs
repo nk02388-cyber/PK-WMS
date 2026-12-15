@@ -5,7 +5,7 @@ const test = require('node:test');
 const {cleanName, forProduct} = require('../supplier-options.js');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'supplier-options-data.js'), 'utf8');
-const options = JSON.parse(source.match(/const PK_SUPPLIER_OPTIONS = (\{.*\});/)[1]);
+const options = JSON.parse(source.match(/window\.PK_SUPPLIER_OPTIONS = (\{.*\});/)[1]);
 
 test('supplier choices match workbook counts and product codes', () => {
   assert.equal(Object.keys(options).length, 560);

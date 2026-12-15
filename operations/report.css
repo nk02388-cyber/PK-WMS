@@ -8,7 +8,7 @@
 @media(max-width:650px){.ticket-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ticket-filters label:first-child{grid-column:1/-1}.ticket-filter-actions{align-items:flex-start;flex-direction:column}.ticket-filter-actions>div{width:100%;justify-content:space-between}}
 @media print{
   @page{size:A4 landscape;margin:12mm}
-  body.print-tickets{background:#fff;color:#172e3d;font-family:'IBM Plex Sans Thai',sans-serif;font-size:9pt}
+  body.print-tickets{background:#fff;color:#172e3d;font-family:Tahoma,sans-serif;font-size:9pt}
   body.print-tickets .app-shell,body.print-tickets dialog{display:none!important}
   body.print-tickets .print-report{display:block!important}
   .print-report header{display:flex;align-items:center;gap:16px;border-bottom:2px solid #183a53;padding-bottom:9px;margin-bottom:10px}

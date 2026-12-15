@@ -242,10 +242,11 @@
 
   function renderDetail() {
     if (!selectedCode) { detailEl.hidden = true; detailEl.innerHTML = ''; return; }
-    const product = buildCatalog(STOCK.items, SLOT_ITEMS, PK_LATEST_SUPPLIERS).find(row => row.code === selectedCode);
+    const latestSuppliers = window.PK_LATEST_SUPPLIERS || {};
+    const product = buildCatalog(STOCK.items, SLOT_ITEMS, latestSuppliers).find(row => row.code === selectedCode);
     if (!product) { selectedCode = ''; renderDetail(); return; }
     const stock = summarizeStock(STOCK.items, selectedCode);
-    const movements = collectMovements(SLOT_ITEMS, selectedCode, getStockMovement, PK_LATEST_SUPPLIERS);
+    const movements = collectMovements(SLOT_ITEMS, selectedCode, getStockMovement, latestSuppliers);
     const balances = summarizeBalances(stock);
     const ledger = stockCardRows(movements);
     const cardRows = showAll ? ledger : stockCardRangeRows(ledger, historyRange.from, historyRange.to);
@@ -289,7 +290,7 @@
   function renderMatches() {
     const query = queryInput.value.trim();
     if (!query) { matchesEl.innerHTML = ''; statusEl.textContent = 'พิมพ์เพื่อค้นหาสินค้า'; renderDetail(); return; }
-    const results = searchCatalog(buildCatalog(STOCK.items, SLOT_ITEMS, PK_LATEST_SUPPLIERS), query);
+    const results = searchCatalog(buildCatalog(STOCK.items, SLOT_ITEMS, window.PK_LATEST_SUPPLIERS || {}), query);
     statusEl.textContent = results.length ? `พบ ${fmt(results.length)} รหัสสินค้า${results.length > 50 ? ' · แสดง 50 รายการแรก' : ''}` : 'ไม่พบชื่อหรือรหัสที่ตรงกับคำค้น';
     matchesEl.innerHTML = results.slice(0,50).map(product => `<button type="button" class="product-history-match${product.code === selectedCode ? ' is-selected' : ''}" data-code="${escape(product.code)}"><strong>${escape(product.code)}</strong><span>${escape(product.name || 'ไม่ระบุชื่อสินค้า')}</span><small>${product.inStock ? 'มีในสต็อก' : product.onPallet ? 'พบในพาเลต' : 'พบในไฟล์ผู้ส่งสินค้า'}${product.onPallet ? ' · มีบันทึกพาเลต' : ''}</small></button>`).join('');
     renderDetail();

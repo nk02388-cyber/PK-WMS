@@ -84,7 +84,7 @@
   body.viz-root {
     background: var(--page-plane);
     color: var(--text-primary);
-    font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Thai", sans-serif;
+    font-family:Tahoma,sans-serif;
     padding: 24px;
   }
   .wrap { max-width: 1240px; margin: 0 auto; }
@@ -439,7 +439,7 @@
   }
   .floorplan-search .floorplan-search-suggestion:hover,
   .floorplan-search .floorplan-search-suggestion.active { background: rgba(42,120,214,0.11); color: var(--text-primary); filter: none; }
-  .floorplan-search-suggestion .fs-code { font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--series-1); }
+  .floorplan-search-suggestion .fs-code { font: 600 12px Tahoma,sans-serif; color: var(--series-1); }
   .floorplan-search-suggestion .fs-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
   .floorplan-search-suggestion .fs-count { color: var(--text-muted); font-size: 11.5px; white-space: nowrap; }
   .floorplan-search-suggestion mark { padding: 0; background: rgba(255, 193, 7, 0.32); color: inherit; font-weight: 700; }
@@ -549,7 +549,7 @@
   .floorplan-zoom-level {
     min-width: 46px; display: inline-flex; align-items: center; justify-content: center;
     padding: 0 7px; border-right: 1px solid var(--border); color: var(--text-secondary);
-    font: 700 11px/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+    font: 700 11px/1 Tahoma,sans-serif;
   }
   .floorplan-ov-controls .fz-zoom-ctrl-btn#floorplanOverviewZoomReset { width: auto; font-size: 11px; padding: 0 10px; }
   .fz-zoom-ctrl-btn.map-rotate-btn { width: auto; padding: 0 10px; font-size: 12px; white-space: nowrap; }
@@ -1107,7 +1107,7 @@
   .fse-add-suggestions[hidden] { display: none; }
   .fse-add-suggestion { display: grid; grid-template-columns: minmax(120px,.3fr) minmax(0,1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text-primary); text-align: left; cursor: pointer; }
   .fse-add-suggestion:hover, .fse-add-suggestion.active { background: rgba(42,120,214,.11); }
-  .fse-add-suggestion .fs-code { font: 600 12px ui-monospace, SFMono-Regular, Consolas, monospace; color: var(--series-1); }
+  .fse-add-suggestion .fs-code { font: 600 12px Tahoma,sans-serif; color: var(--series-1); }
   .fse-add-suggestion .fs-name { min-width: 0; overflow-wrap: anywhere; font-size: 12px; }
   .fse-add-suggestion .fs-count { color: var(--text-muted); font-size: 11px; white-space: nowrap; }
   /* 21 Aug 2026 fix: background used to fall back to a hardcoded #fff always (`--card-bg` was
@@ -1493,7 +1493,7 @@
   html { scroll-behavior: smooth; scroll-padding-top: calc(var(--sticky-stack-h, 112px) + 18px); }
   body.viz-root {
     background: var(--page-plane);
-    font-family: "Noto Sans Thai", Leelawadee UI, Tahoma, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: Tahoma,sans-serif;
     line-height: 1.5;
   }
   .wrap { max-width: none; width: 100%; }
@@ -3257,6 +3257,20 @@ async function activateTab(b, moveFocus = false) {
   b.classList.add('active');
   document.querySelectorAll('.tab-pane').forEach(p => p.hidden = true);
   document.getElementById('pane-' + b.dataset.tab).hidden = false;
+  const lazyData = window.PKWmsLazyData;
+  if (lazyData) {
+    lazyData.loadForTab(b.dataset.tab).then(() => {
+      if (b.dataset.tab === 'incoming') window.PKIncomingUI?.refreshSupplierOptions();
+      if (b.dataset.tab === 'product-history') window.PKProductHistory?.refresh();
+      if (b.dataset.tab === 'reorder') {
+        window.PKReorder?.refresh();
+        window.PKNotifications?.refreshStock();
+      }
+    }).catch(() => {
+      if (b.dataset.tab === 'incoming') document.getElementById('incomingReceiveStatus').textContent = 'โหลดคำแนะนำผู้ขายไม่สำเร็จ · ลองเปิดเมนูรับเข้าอีกครั้ง';
+      if (b.dataset.tab === 'reorder') window.PKReorder?.refresh();
+    });
+  }
   if (moveFocus) b.focus();
   window.PKSidebar?.afterNavigation();
   if (window.matchMedia('(max-width: 1023px)').matches && !moveFocus) {
@@ -3731,7 +3745,7 @@ function renderFloorZoneDetail(zoneCode, whCode) {
           const receiveVal = RECEIVE_DATES[it.code] || '';
           const days = shelfLifeDays(it.code);
           const shelfCell = days == null ? '<span style="color:var(--text-muted);">-</span>' : (fmt0(days) + ' วัน');
-          return `<tr><td class="num">${i + 1}</td><td>${it.name || ''}</td><td style="font-family:monospace;font-size:12px;">${it.code || ''}</td><td class="num">${fmt0(it.qty || 0)} ${it.unit || ''}</td><td class="num">${it.value != null ? '฿' + fmt0(it.value) : '-'}</td><td style="font-family:monospace;font-size:12px;">${areaCell}</td><td><input lang="en-GB" type="date" class="fz-receive-date" data-version="${receiveVersions.get(it.code) || 0}" data-code="${it.code || ''}" value="${receiveVal}" style="font-size:12px;padding:2px 4px;width:130px;"></td><td class="num fz-shelf-life">${shelfCell}</td></tr>`;
+          return `<tr><td class="num">${i + 1}</td><td>${it.name || ''}</td><td style="font-family:Tahoma,sans-serif;font-size:12px;">${it.code || ''}</td><td class="num">${fmt0(it.qty || 0)} ${it.unit || ''}</td><td class="num">${it.value != null ? '฿' + fmt0(it.value) : '-'}</td><td style="font-family:Tahoma,sans-serif;font-size:12px;">${areaCell}</td><td><input lang="en-GB" type="date" class="fz-receive-date" data-version="${receiveVersions.get(it.code) || 0}" data-code="${it.code || ''}" value="${receiveVal}" style="font-size:12px;padding:2px 4px;width:130px;"></td><td class="num fz-shelf-life">${shelfCell}</td></tr>`;
         }).join('')}</tbody>
       </table>
     </div>
@@ -10527,6 +10541,7 @@ window.addEventListener('pageshow', () => {
   applyDashboardTheme(saved === 'light' ? 'light' : 'dark');
 });
 </script>
+<script src="lazy-data.js?v=20261215-lazy1"></script>
 <script src="pallet-audit.js?v=20261021-dates1"></script>
 
 <script src="vendor/qrcode-generator.js"></script>
@@ -10535,15 +10550,12 @@ window.addEventListener('pageshow', () => {
 <script src="barcode-operations.js?v=20260923-3"></script>
 <script src="barcode-ui.js?v=20261127-label-code-name-columns"></script>
 <script src="incoming-workflow.js?v=20261008-keywords1"></script>
-<script src="supplier-options-data.js?v=20260924-1"></script>
 <script src="supplier-options.js?v=20260924-1"></script>
 <script src="incoming-ui.js?v=20261021-product-name1"></script>
 <script src="daily-movements.js?v=20261021-dates1"></script>
-<script src="latest-suppliers.js?v=20260924-1"></script>
 <script src="product-history.js?v=20261021-dates1"></script>
 <script src="top-withdrawals.js?v=20260925-2"></script>
 <script src="dashboard-insights.js?v=20261021-dates1"></script>
-<script src="reorder-points-data.js?v=20260924-1"></script>
 <script src="reorder-points.js?v=20261021-dates1"></script>
 <script src="reorder-usage.js?v=20261015-usage1"></script>
 <link rel="stylesheet" href="action-confirmation.css?v=20261008-2">
@@ -10569,8 +10581,7 @@ window.addEventListener('pageshow', () => {
 <link rel="stylesheet" href="pallet-bulk-remove.css?v=20261020-modes2">
 <script src="pallet-bulk-remove.js?v=20261020-modes2"></script>
 <script src="sidebar-toggle.js?v=20261010-pinpush1"></script>
-<script src="vendor/motion-14.1.1.js"></script>
-<script src="dashboard-motion.js?v=20261013-motion1"></script>
+<script src="dashboard-motion.js?v=20261215-waapi1"></script>
 
 
 </body></html>

@@ -45,7 +45,7 @@
     const key=String(code||'').trim().toUpperCase();
     if (supplierProductCode!==key) supplierInput.value='';
     supplierProductCode=key;
-    const names=PKSupplier.forProduct(key,PK_SUPPLIER_OPTIONS);
+    const names=PKSupplier.forProduct(key,window.PK_SUPPLIER_OPTIONS || {});
     if (names.length===1 && !supplierInput.value.trim()) supplierInput.value=names[0];
     supplierOptions.hidden=!names.length;
     supplierOptions.innerHTML=names.map((name,index)=>`<button type="button" data-supplier-index="${index}" aria-pressed="${supplierInput.value.trim()===name}">${esc(name)}</button>`).join('');
@@ -297,7 +297,7 @@
       return `<article class="tag"><header><b>FM-ST-019 ใบกำกับสินค้าและวัตถุดิบ</b><strong>${esc(labelSequence(tag))}</strong></header>${tag.retrospective?`<p><b>ป้ายจากยอดคงเหลือ · ${esc(tag.zone)}/${esc(tag.slot_code)}</b></p>`:''}<p>Receiving No.: <b>${esc(tag.receiving_no)}</b></p><p>Supplier: ${esc(tag.supplier_name)}</p><p>Product Code: <b>${esc(tag.product_code)}</b></p><p class="product-name">Product Name: ${esc(tag.product_name)}</p><p>Lot: ${esc(tag.lot_no||'—')}</p>${tag.retrospective?'':`<p>จำนวนรวม: ${number(tag.batch_total_quantity||tag.quantity)} ${esc(tag.unit)} · ${number(tag.batch_total||1)} พาเลต</p>`}<p>${tag.retrospective?'จำนวนคงเหลือในพาเลต':'จำนวนในพาเลต'}: <b>${number(tag.quantity)} ${esc(tag.unit)}</b></p><p>วันที่รับ: ${esc(WmsDates.date(tag.received_on))} · ผลิต: ${esc(WmsDates.date(tag.manufactured_on))} · หมดอายุ: ${esc(WmsDates.date(tag.expires_on))}</p><div class="qr">${qr.createSvgTag(3,12)}<small>${esc(payload)}${tag.retrospective?' · QR ตำแหน่ง · ไม่ใช่รายการรับเข้าใหม่':''}</small></div></article>`;
     };
     const sheets=PKIncoming.labelSheets(tags).map(copies=>`<section class="sheet">${labelFor(copies[0]).repeat(copies.length)}</section>`);
-    page.document.write(`<!doctype html><html lang="th"><meta charset="utf-8"><title>FM-ST-019 ใบกำกับสินค้าและวัตถุดิบ · ${esc(tags[0].receiving_no)} · ${number(tags.length)} พาเลต</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:8.5pt Arial,sans-serif;margin:0;color:#111}.sheet{width:277mm;height:190mm;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:4mm;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.tag{border:1.5px solid #111;padding:2.5mm;min-width:0;overflow:hidden;overflow-wrap:anywhere}.tag header{display:flex;justify-content:space-between;align-items:start;gap:3mm;border-bottom:1px solid #555;padding-bottom:1.5mm;font-size:9pt}.tag header strong{font-size:15pt;white-space:nowrap}.tag p{margin:1.2mm 0}.product-name{font-weight:700}.qr{text-align:center;margin-top:1.5mm}.qr svg{width:28mm;height:28mm}.qr small{display:block;font-size:6.5pt;overflow-wrap:anywhere}</style>${sheets.join('')}</html>`);
+    page.document.write(`<!doctype html><html lang="th"><meta charset="utf-8"><title>FM-ST-019 ใบกำกับสินค้าและวัตถุดิบ · ${esc(tags[0].receiving_no)} · ${number(tags.length)} พาเลต</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:8.5pt Tahoma,sans-serif;margin:0;color:#111}.sheet{width:277mm;height:190mm;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:4mm;break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}.tag{border:1.5px solid #111;padding:2.5mm;min-width:0;overflow:hidden;overflow-wrap:anywhere}.tag header{display:flex;justify-content:space-between;align-items:start;gap:3mm;border-bottom:1px solid #555;padding-bottom:1.5mm;font-size:9pt}.tag header strong{font-size:15pt;white-space:nowrap}.tag p{margin:1.2mm 0}.product-name{font-weight:700}.qr{text-align:center;margin-top:1.5mm}.qr svg{width:28mm;height:28mm}.qr small{display:block;font-size:6.5pt;overflow-wrap:anywhere}</style>${sheets.join('')}</html>`);
     page.document.close();page.focus();page.print();return true;
   }
   window.PKIncomingPrint = printTags;
@@ -358,4 +358,5 @@
   showIncomingView('receive');
   updatePutaway();
   refreshList();
+  window.PKIncomingUI = {refreshSupplierOptions() { if (selectedProduct) showSupplierOptions(selectedProduct.code); }};
 })();

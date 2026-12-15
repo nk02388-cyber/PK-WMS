@@ -1,11 +1,11 @@
-:root{font-family:'Noto Sans Thai',Tahoma,sans-serif;font-size:14px;line-height:1.5;color:#193b2b;background:#f1f6f0}
+:root{font-family:Tahoma,sans-serif;font-size:14px;line-height:1.5;color:#193b2b;background:#f1f6f0}
 body{background:#f1f6f0}
 .rail{background:#124f30;color:#f5fbf0;border-right:1px solid #0e4529;padding:24px 16px}
 .rail .brand{display:flex;align-items:center;gap:12px;padding:0 4px}
 .brand-art{width:60px;height:60px;flex:none;display:grid;place-items:center;overflow:hidden;border:1px solid #cce9b7;border-radius:16px;background:#f8fff1}
 .brand-art img{width:100%;height:100%;object-fit:contain;transform:none}
 .brand-caption{padding:0;color:#fff;font-size:24px;line-height:1;font-weight:700;letter-spacing:.02em}
-.brand-caption small{font-family:'Noto Sans Thai',Tahoma,sans-serif;font-size:12px;font-weight:500;letter-spacing:0;color:#d4ebcb;line-height:1.45;margin-top:7px}
+.brand-caption small{font-family:Tahoma,sans-serif;font-size:12px;font-weight:500;letter-spacing:0;color:#d4ebcb;line-height:1.45;margin-top:7px}
 .rail-label{margin:41px 10px 12px;color:#b6d8ae}
 .nav{gap:5px}
 .nav button{display:flex;align-items:center;gap:11px;min-height:46px;color:#e2f0dd;padding:10px 12px;line-height:1.35}
@@ -60,7 +60,7 @@ input:focus,select:focus,textarea:focus{border-color:#39885a}
 .workload-summary{display:grid;grid-template-columns:1fr 1.35fr;background:#eff7e9;border:1px solid #d9eacb;border-radius:10px;margin:0 0 17px;overflow:hidden}
 .workload-summary>div{padding:13px 12px;min-width:0}
 .workload-summary>div+div{border-left:1px solid #d9eacb}
-.workload-summary strong{display:block;font:600 26px/1.1 'IBM Plex Mono',monospace;color:#176c3b}
+.workload-summary strong{display:block;font:600 26px/1.1 Tahoma,sans-serif;color:#176c3b}
 .workload-summary span{display:block;font-size:10px;color:#5f7864;margin-top:5px;line-height:1.35}
 #dashboard-view .performance-stats{border-color:#e2eadf}
 #dashboard-view .performance-stats div{border-color:#e2eadf}
@@ -78,7 +78,7 @@ input:focus,select:focus,textarea:focus{border-color:#39885a}
 .ticket-actions .text-btn{color:#176c3b}
 .ticket-filter-actions #ticket-count{color:#55745e}
 .dialog-content h2{color:#173d2b}
-.eyebrow{font-family:'Noto Sans Thai',Tahoma,sans-serif;font-size:11px;font-weight:700;letter-spacing:.025em;text-transform:none}
+.eyebrow{font-family:Tahoma,sans-serif;font-size:11px;font-weight:700;letter-spacing:.025em;text-transform:none}
 .hint,.performance-note,.dashboard-method-note{font-size:12.5px;line-height:1.7}
 .section-heading h3,#dashboard-view .dashboard-section-heading h3{line-height:1.35}
 .nav button{font-size:14px}
@@ -105,4 +105,4 @@ input:focus,select:focus,textarea:focus{border-color:#39885a}
 #ticket-dialog .dialog-actions{position:sticky;bottom:-25px;margin:0 -25px -25px;padding:14px 25px 25px;background:#fff;border-top:1px solid #d9e6d9;z-index:1}
 @media(max-width:850px){.rail{padding:12px 16px}.rail .brand{gap:10px}.brand-art{width:46px;height:46px;border-radius:12px}.brand-caption{font-size:19px}.brand-caption small{font-size:10px;margin-top:4px}.rail-label{display:none}.nav{margin-top:12px;gap:5px}.nav button{justify-content:center;white-space:normal;min-height:44px;padding:8px 12px;flex:none}.nav button.active,.nav button:hover{box-shadow:inset 0 -3px #a2c841}.main{padding-top:20px}.topbar h1{font-size:23px}}
 @media(max-width:560px){.rail{padding:10px 12px}.nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.nav button{font-size:13px;gap:6px}.nav button span{width:auto}.topbar{align-items:start;gap:10px}.topbar .eyebrow{font-size:10px}.topbar h1{font-size:21px}.userbar{gap:5px}.userbar #edit-btn{font-size:12px;padding:7px 9px;min-height:40px}.userbar #refresh-btn{height:40px;width:40px;flex:none}.dashboard-hero{padding:22px}.dashboard-hero h2{font-size:27px}.hero-actions{gap:11px;flex-wrap:wrap}.dashboard-hero-total{border-color:#72ad73}.workload-summary strong{font-size:24px}.ticket-filter-actions>div{flex-wrap:wrap;gap:7px}.ticket-filter-actions .primary{flex:1}}
-@media print{body.print-tickets{background:#fff;font-family:'Noto Sans Thai',Tahoma,sans-serif}.print-report header{border-color:#176c3b}.print-report header img{width:54px;height:54px;background:transparent;object-fit:contain}}
+@media print{body.print-tickets{background:#fff;font-family:Tahoma,sans-serif}.print-report header{border-color:#176c3b}.print-report header img{width:54px;height:54px;background:transparent;object-fit:contain}}

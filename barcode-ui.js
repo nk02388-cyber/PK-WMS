@@ -159,13 +159,33 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) stopCamera(); });
   $('tabs').addEventListener('click',event => { if (event.target.closest('.tab-btn')?.dataset.tab !== 'floorplan') stopCamera(); });
   function qrMarkup(payload, margin = 2) { const qr = qrcode(0,'M'); qr.addData(payload); qr.make(); return qr.createSvgTag(3,margin); }
+  function countSheetStockBalance(row) {
+    if (stockSnapshotState !== 'latest' || !String(row?.code || '').trim()) return null;
+    const code = String(row.code).trim().toUpperCase();
+    const unit = String(row.unit || '').trim().toLocaleLowerCase('th');
+    const matchingCode = (STOCK.items || []).filter(item => String(item.code || '').trim().toUpperCase() === code);
+    const matchingUnit = matchingCode.filter(item => String(item.unit || '').trim().toLocaleLowerCase('th') === unit);
+    if (!matchingUnit.length) return matchingCode.length ? null : 0;
+    const quantities = matchingUnit.map(item => Number(item.qty));
+    if (quantities.some(quantity => !Number.isFinite(quantity))) return null;
+    return quantities.reduce((total, quantity) => total + quantity, 0);
+  }
+  function countSheetBalanceCell(row) {
+    const balance = countSheetStockBalance(row);
+    return balance == null ? '—' : number(balance);
+  }
+  function countSheetStockReference() {
+    return stockSnapshotState === 'latest'
+      ? `ยอดคงเหลือจาก Stock Update · ข้อมูล ณ ${escapeHtml(WmsDates.date(STOCK.report_date))}`
+      : 'ยอดคงเหลือจาก Stock Update · ยังโหลดข้อมูลไม่สำเร็จ';
+  }
   function printLabels(title,labels, mode = 'labels') {
     const page = window.open('','_blank');
     if (!page) { printMessage('เบราว์เซอร์ปิดกั้นหน้าพิมพ์ กรุณาอนุญาตป๊อปอัป',true); return; }
-    page.document.write(`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font:14px Arial,sans-serif}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.label{border:1px solid #333;padding:9px;text-align:center;break-inside:avoid}.label svg{width:100px;height:100px}.label b,.label small{display:block;margin:4px}
-      ${mode === 'sheet' ? '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;color:#000;background:#fff;font-size:11pt}.grid{display:block}.count-sheet h1{font-size:20pt;margin:0 0 2mm}.sheet-meta{display:flex;justify-content:space-between;gap:5mm;margin:2mm 0;flex-wrap:wrap}.count-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}.count-sheet thead{display:table-header-group}.count-sheet th,.count-sheet td{border:1px solid #333;padding:2mm;vertical-align:middle;overflow-wrap:anywhere}.count-sheet th{text-align:left}.count-sheet th:not([colspan]):first-child,.count-sheet td:first-child{white-space:nowrap;overflow-wrap:normal;text-align:center;padding-inline:1mm}.count-sheet tr{break-inside:avoid}.count-sheet .sheet-position{text-align:center}.sheet-position strong{display:block;font-size:11pt}.count-sheet svg{display:block;width:18mm;height:18mm;margin:auto}.count-sheet footer{margin-top:3mm;line-height:1.6;break-inside:avoid}.sheet-help{font-size:9pt;margin:2mm 0}.count-sheet td{height:25mm}@media screen{.count-sheet{min-width:950px}}@media print{body>h2{display:none}}' : ''}
+    page.document.write(`<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title)}</title><style>body{font:14px Tahoma,sans-serif}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.label{border:1px solid #333;padding:9px;text-align:center;break-inside:avoid}.label svg{width:100px;height:100px}.label b,.label small{display:block;margin:4px}
+      ${mode === 'sheet' ? '@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{margin:0;color:#000;background:#fff;font-size:11pt}.grid{display:block}.count-sheet h1{font-size:20pt;margin:0 0 2mm}.sheet-meta{display:flex;justify-content:space-between;gap:5mm;margin:2mm 0;flex-wrap:wrap}.count-sheet table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}.count-sheet thead{display:table-header-group}.count-sheet th,.count-sheet td{border:1px solid #333;padding:2mm;vertical-align:middle;overflow-wrap:anywhere}.count-sheet th{text-align:left}.count-sheet thead tr:last-child th{text-align:center}.count-sheet th:last-child{white-space:nowrap;overflow-wrap:normal}.count-sheet th:not([colspan]):first-child,.count-sheet td:first-child{white-space:nowrap;overflow-wrap:normal;text-align:center;padding-inline:1mm}.count-sheet tr{break-inside:avoid}.count-sheet .sheet-position{text-align:center}.count-sheet td.sheet-code,.count-sheet td.sheet-balance{white-space:nowrap;overflow-wrap:normal;font-variant-numeric:tabular-nums}.sheet-position strong{display:block;font-size:11pt}.count-sheet svg{display:block;width:18mm;height:18mm;margin:auto}.count-sheet footer{margin-top:3mm;line-height:1.6;break-inside:avoid}.sheet-help{font-size:9pt;margin:2mm 0}.count-sheet td{height:25mm}@media screen{.count-sheet{min-width:950px}}@media print{body>h2{display:none}}' : ''}
 
-      ${mode === 'pallet' ? '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;color:#000;background:#fff}.grid{display:block}.label{min-height:130mm;margin:0 0 8mm;padding:5mm;text-align:left}.label header{display:flex;align-items:center;justify-content:space-between;gap:5mm}.label header strong{font-size:32pt}.label svg{width:32mm;height:32mm;flex-shrink:0}.label table{width:100%;table-layout:fixed;border-collapse:collapse;margin:4mm 0;font-size:11pt;overflow-wrap:break-word;word-break:normal}.label th,.label td{border:1px solid #333;padding:2mm;text-align:left;overflow-wrap:break-word;word-break:normal}.label thead th:nth-child(n+3){white-space:nowrap;word-break:keep-all}.label thead th:nth-child(-n+2){white-space:normal;word-break:normal}.label th:nth-child(n+3),.label td:nth-child(n+3){white-space:nowrap;overflow-wrap:normal;word-break:keep-all}.label td:last-child{min-width:26mm}.label .blank-entry-row td{height:12mm}.label footer{line-height:2.3}.label small{font-size:9pt}.label:nth-child(2n){break-after:page}.label:last-child{break-after:auto}@media print{body>h2{display:none}}' : ''}
+      ${mode === 'pallet' ? '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;color:#000;background:#fff}.grid{display:block}.label{min-height:130mm;margin:0 0 8mm;padding:5mm;text-align:left}.label header{display:flex;align-items:center;justify-content:space-between;gap:5mm}.label header strong{font-size:32pt}.label svg{width:32mm;height:32mm;flex-shrink:0}.label table{width:100%;table-layout:fixed;border-collapse:collapse;margin:4mm 0;font-size:11pt;overflow-wrap:break-word;word-break:normal}.label th,.label td{border:1px solid #333;padding:2mm;text-align:left;overflow-wrap:break-word;word-break:normal}.label thead th:nth-child(n+3){white-space:nowrap;word-break:keep-all}.label thead th:nth-child(-n+2){white-space:normal;word-break:normal}.label tbody td:nth-child(3),.label tbody td:nth-child(4){white-space:nowrap;overflow-wrap:normal;word-break:keep-all;vertical-align:top}.label tbody td:nth-child(5){white-space:nowrap;overflow-wrap:normal;word-break:keep-all}.label td:last-child{min-width:26mm}.label .blank-entry-row td{height:12mm}.label footer{line-height:2.3}.label small{font-size:9pt}.label:nth-child(2n){break-after:page}.label:last-child{break-after:auto}@media print{body>h2{display:none}}' : ''}
       </style><h2>${escapeHtml(title)}</h2><div class="grid">${labels}</div></html>`);
     page.document.close(); page.focus(); page.print();
     printMessage('เปิดหน้าพิมพ์แล้ว · ตรวจตัวอย่างก่อนยืนยันพิมพ์');
@@ -341,7 +361,7 @@
     if (!palletDataReady || !$('syncStatusBar')?.classList.contains('sync-connected')) {
       printMessage('ข้อมูลพาเลทยังไม่เชื่อมต่อ กรุณารอหรือรีเฟรชก่อนพิมพ์', true); return;
     }
-    if (typeof qrcode !== 'function') { printMessage('ยังสร้าง QR ไม่ได้ กรุณารีเฟรชแล้วลองใหม่', true); return; }
+    if (mode === 'pallet' && typeof qrcode !== 'function') { printMessage('ยังสร้าง QR ไม่ได้ กรุณารีเฟรชแล้วลองใหม่', true); return; }
     const zone = cycleZone.value;
     const selected = new Set([...cycleSlots.querySelectorAll('input:checked')].map(input => input.value));
     let slots = (ZONE_SLOTS[zone] || []).filter(slot => selected.has(slot.code));
@@ -371,14 +391,14 @@
     const rows = slots.flatMap(slot => {
       const items = snapshot.rows.filter(row => row.slot === slot.code && (!activeCustomers.length || customerSkus.has(normalizeSku(row.code))));
       return (items.length ? items : [{ code: '', name: 'ไม่มีรายการสินค้าในระบบ · ตรวจพื้นที่จริง', lot: '', unit: '' }]).map(row =>
-        `<tr><td>${++lineNumber}</td><td class="sheet-position"><strong>${escapeHtml(slot.code)}</strong>${qrMarkup(PKBarcode.locationPayload(zone, slot.code), 12)}</td><td><strong>${escapeHtml(row.code)}</strong><br>${escapeHtml(row.name)}</td><td>${escapeHtml(row.lot || '—')}</td><td>${escapeHtml(row.unit)}</td><td></td><td></td></tr>`);
+        `<tr><td>${++lineNumber}</td><td class="sheet-position"><strong>${escapeHtml(slot.code)}</strong></td><td class="sheet-code">${escapeHtml(row.code)}</td><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.lot || '—')}</td><td>${escapeHtml(row.unit)}</td><td class="sheet-balance">${countSheetBalanceCell(row)}</td><td></td><td></td></tr>`);
     }).join('');
     const sheet = `<article class="count-sheet"><h1>COUNT SHEET · ใบตรวจนับสินค้า</h1>
       <div class="sheet-meta"><strong>PK WMS · โซน ${escapeHtml(zone)} · ${number(slots.length)} ตำแหน่ง · ${number(lineNumber)} รายการ${activeCustomers.length?` · กลุ่มลูกค้า ${escapeHtml(customerPrintLabel)}`:''}</strong><span>เลขที่ใบตรวจนับ ____________________</span></div>
       <div class="sheet-meta"><span>วันที่ตรวจนับ __________________ เวลาเริ่ม __________ เวลาสิ้นสุด __________</span><span>ผู้ตรวจนับ ____________________</span></div>
-      <p class="sheet-help">กรอกจำนวนที่นับจริงทุกแถว · พบว่าไม่มีสินค้าให้กรอก 0 · พบสินค้าอื่นให้ระบุในหมายเหตุ · QR สแกนเปิดตำแหน่งผ่านเมนูผังคลัง</p>
-      <table><colgroup><col style="width:5%"><col style="width:12%"><col style="width:31%"><col style="width:12%"><col style="width:8%"><col style="width:13%"><col style="width:19%"></colgroup><thead><tr><th colspan="7">COUNT SHEET · โซน ${escapeHtml(zone)} · วันที่ตรวจนับ ______________ · เลขที่ใบตรวจนับ ______________</th></tr><tr><th>ลำดับ</th><th>ตำแหน่ง / QR</th><th>รหัส / ชื่อสินค้า</th><th>Lot</th><th>หน่วย</th><th>จำนวนที่นับจริง</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table>
-      <footer>ผู้ตรวจนับ ____________________ ผู้ตรวจสอบ ____________________ วันที่ ____________________<br><small>จดผลก่อนบันทึกในเมนู Cycle Counts · ไม่แสดงยอดในระบบ · พิมพ์ ${escapeHtml(WmsDates.dateTime(new Date()))}</small></footer></article>`;
+      <p class="sheet-help">${countSheetStockReference()} · ยอดนี้มาจากไฟล์ Text ใน Stock Update แยกจากยอดในพาเลต · กรอกจำนวนที่นับจริงทุกแถว · พบว่าไม่มีสินค้าให้กรอก 0 · พบสินค้าอื่นให้ระบุในหมายเหตุ</p>
+      <table><colgroup><col style="width:5%"><col style="width:9%"><col style="width:15%"><col style="width:25%"><col style="width:10%"><col style="width:6%"><col style="width:9%"><col style="width:11%"><col style="width:10%"></colgroup><thead><tr><th colspan="9">COUNT SHEET · โซน ${escapeHtml(zone)} · วันที่ตรวจนับ ______________ · เลขที่ใบตรวจนับ ______________</th></tr><tr><th>ลำดับ</th><th>ตำแหน่ง</th><th>Code</th><th>Name</th><th>Lot</th><th>หน่วย</th><th>คงเหลือ</th><th>นับจริง</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table>
+      <footer>ผู้ตรวจนับ ____________________ ผู้ตรวจสอบ ____________________ วันที่ ____________________<br><small>จดผลก่อนบันทึกในเมนู Cycle Counts · ยอดจากไฟล์ Text ไม่ใช่ยอดในพาเลต · พิมพ์ ${escapeHtml(WmsDates.dateTime(new Date()))}</small></footer></article>`;
     printLabels(`Count Sheet · โซน ${zone} · ${number(slots.length)} ตำแหน่ง${customerPrintNote}`, sheet, 'sheet');
   }
   $('cycleLabelPrint').addEventListener('click', () => printCycleCount('sheet'));
@@ -408,7 +428,7 @@
     if (!palletDataReady || !$('syncStatusBar')?.classList.contains('sync-connected')) {
       printMessage('ข้อมูลพาเลทยังไม่เชื่อมต่อ กรุณารอหรือรีเฟรชก่อนพิมพ์', true); return;
     }
-    if (typeof qrcode !== 'function') { printMessage('ยังสร้าง QR ไม่ได้ กรุณารีเฟรชแล้วลองใหม่', true); return; }
+    if (mode === 'pallet' && typeof qrcode !== 'function') { printMessage('ยังสร้าง QR ไม่ได้ กรุณารีเฟรชแล้วลองใหม่', true); return; }
     const activeCustomers = [...selectedCustomers].filter(customer => customerSkuMap.has(customer));
     if (!activeCustomers.length) { printMessage('กรุณาเลือกกลุ่มลูกค้าก่อนพิมพ์', true); return; }
     const records = customerRecordsAcrossZones(activeCustomers);
@@ -431,13 +451,13 @@
     }
     const zones = new Set(records.map(entry => entry.zone).filter(Boolean));
     const rows = records.map(({zone,row},index) =>
-      `<tr><td>${index+1}</td><td class="sheet-position">${row.noLocation?'<div class="manual-location-blank" style="height:28px;border-bottom:1px solid #555" aria-label="เว้นว่างสำหรับเขียนโลเคชั่น"></div>':`<small>${escapeHtml(zone)}</small><strong>${escapeHtml(row.slot)}</strong>${qrMarkup(PKBarcode.locationPayload(zone,row.slot),12)}`}</td><td><strong>${escapeHtml(row.code)}</strong><br>${escapeHtml(row.name)}</td><td>${escapeHtml(row.lot||'—')}</td><td>${escapeHtml(row.unit)}</td><td></td><td></td></tr>`).join('');
+      `<tr><td>${index+1}</td><td class="sheet-position">${row.noLocation?'<div class="manual-location-blank" style="height:28px;border-bottom:1px solid #555" aria-label="เว้นว่างสำหรับเขียนโลเคชั่น"></div>':`<small>${escapeHtml(zone)}</small><strong>${escapeHtml(row.slot)}</strong>`}</td><td class="sheet-code">${escapeHtml(row.code)}</td><td>${escapeHtml(row.name)}</td><td>${escapeHtml(row.lot||'—')}</td><td>${escapeHtml(row.unit)}</td><td class="sheet-balance">${countSheetBalanceCell(row)}</td><td></td><td></td></tr>`).join('');
     const sheet = `<article class="count-sheet"><h1>COUNT SHEET · ใบตรวจนับสินค้า</h1>
       <div class="sheet-meta"><strong>PK WMS · ทุกโซน · ${number(zones.size)} โซน · ${number(records.length)} รายการ · กลุ่มลูกค้า ${escapeHtml(customerPrintLabel)}</strong><span>เลขที่ใบตรวจนับ ____________________</span></div>
       <div class="sheet-meta"><span>วันที่ตรวจนับ __________________ เวลาเริ่ม __________ เวลาสิ้นสุด __________</span><span>ผู้ตรวจนับ ____________________</span></div>
-      <p class="sheet-help">กรอกจำนวนที่นับจริงทุกแถว · สินค้าที่ไม่พบในโลเคชั่นจะเว้นช่องตำแหน่งไว้ให้เขียนมือ · พบสินค้าอื่นให้ระบุในหมายเหตุ · QR สแกนเปิดตำแหน่งผ่านเมนูผังคลัง</p>
-      <table><colgroup><col style="width:5%"><col style="width:12%"><col style="width:31%"><col style="width:12%"><col style="width:8%"><col style="width:13%"><col style="width:19%"></colgroup><thead><tr><th colspan="7">COUNT SHEET · ทุกโซน · กลุ่มลูกค้า ${escapeHtml(customerPrintLabel)} · วันที่ตรวจนับ ______________ · เลขที่ใบตรวจนับ ______________</th></tr><tr><th>ลำดับ</th><th>ตำแหน่ง / QR / เขียนมือ</th><th>รหัส / ชื่อสินค้า</th><th>Lot</th><th>หน่วย</th><th>จำนวนที่นับจริง</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table>
-      <footer>ผู้ตรวจนับ ____________________ ผู้ตรวจสอบ ____________________ วันที่ ____________________<br><small>จดผลก่อนบันทึกในเมนู Cycle Counts · ไม่แสดงยอดในระบบ · พิมพ์ ${escapeHtml(WmsDates.dateTime(new Date()))}</small></footer></article>`;
+      <p class="sheet-help">${countSheetStockReference()} · ยอดนี้มาจากไฟล์ Text ใน Stock Update แยกจากยอดในพาเลต · สินค้าที่ไม่พบในโลเคชั่นจะเว้นช่องตำแหน่งไว้ให้เขียนมือ · กรอกจำนวนที่นับจริงทุกแถว · พบสินค้าอื่นให้ระบุในหมายเหตุ</p>
+      <table><colgroup><col style="width:5%"><col style="width:9%"><col style="width:15%"><col style="width:25%"><col style="width:10%"><col style="width:6%"><col style="width:9%"><col style="width:11%"><col style="width:10%"></colgroup><thead><tr><th colspan="9">COUNT SHEET · ทุกโซน · กลุ่มลูกค้า ${escapeHtml(customerPrintLabel)} · วันที่ตรวจนับ ______________ · เลขที่ใบตรวจนับ ______________</th></tr><tr><th>ลำดับ</th><th>ตำแหน่ง / เขียนมือ</th><th>Code</th><th>Name</th><th>Lot</th><th>หน่วย</th><th>คงเหลือ</th><th>นับจริง</th><th>หมายเหตุ</th></tr></thead><tbody>${rows}</tbody></table>
+      <footer>ผู้ตรวจนับ ____________________ ผู้ตรวจสอบ ____________________ วันที่ ____________________<br><small>จดผลก่อนบันทึกในเมนู Cycle Counts · ยอดจากไฟล์ Text ไม่ใช่ยอดในพาเลต · พิมพ์ ${escapeHtml(WmsDates.dateTime(new Date()))}</small></footer></article>`;
     printLabels(`Count Sheet · กลุ่มลูกค้า ${customerPrintLabel} · ทุกโซน · ${number(records.length)} รายการ`,sheet,'sheet');
   }
   $('cycleCustomerPrintSheet').addEventListener('click', () => printCustomerCycleCount('sheet'));

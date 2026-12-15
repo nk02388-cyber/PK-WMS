@@ -22,6 +22,8 @@ const root=path.resolve(__dirname,'..');
 
  await page.waitForTimeout(300);
  assert.equal(await page.locator('#reorderRows tr').count(),0,'hidden page should defer table creation');
+ await page.evaluate(()=>document.getElementById('tab-reorder').click());
+ await page.waitForFunction(()=>PKWmsLazyData.isLoaded('reorderPoints'));
  await page.evaluate(()=>{stockSnapshotState='latest';STOCK={...STOCK,items:PK_ROP_DATA.slice(0,30).map(p=>({code:p.code,unit:p.unit,wh:'201',qty:0}))};PKReorder.refresh();});
  assert.equal(await page.evaluate(()=>PKReorder.getRows()===PKReorder.getRows()),true);
  const point=await page.evaluate(()=>({code:PK_ROP_DATA[0].code,unit:PK_ROP_DATA[0].unit,rop:PK_ROP_DATA[0].rop}));

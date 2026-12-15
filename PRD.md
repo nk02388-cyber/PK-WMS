@@ -89,7 +89,7 @@ BOM เดิมย้ายครบและ stock/BOM โหลดผ่า�
 
 ### User Experience
 
-ใช้ไทยเป็นหลัก Noto Sans Thai และ tokens ใน [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) ลำดับ Dashboard คือภาพรวมมูลค่า/ความจุ/สัดส่วนกิจกรรม → อายุบรรจุภัณฑ์ → แนวโน้มและความจุตามอาคาร → รายละเอียด stock value ปุ่มอัปเดตสต็อกเป็น icon ใน header ข้างปฏิทิน บอกชื่อปุ่มผ่าน accessible label
+ใช้ไทยเป็นหลัก Tahoma และ tokens ใน [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) ลำดับ Dashboard คือภาพรวมมูลค่า/ความจุ/สัดส่วนกิจกรรม → อายุบรรจุภัณฑ์ → แนวโน้มและความจุตามอาคาร → รายละเอียด stock value ปุ่มอัปเดตสต็อกเป็น icon ใน header ข้างปฏิทิน บอกชื่อปุ่มผ่าน accessible label
 
 ### Edge Cases
 

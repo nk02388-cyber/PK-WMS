@@ -12,7 +12,7 @@ const root = path.resolve(__dirname,'..');
     const file = path.join(root,url.pathname==='/'?'index.html':url.pathname);
     if(!fs.existsSync(file))return route.abort();let body=fs.readFileSync(file);
     if(file.endsWith('index.html'))body=body.toString().replace(/const (SUPABASE_URL|STOCK_SUPABASE_URL) = '[^']*';/g,"const $1 = '';").replace(/<script src="account-status.js[^>]*><\/script>/,`<script>document.body.classList.remove('auth-pending','department-choosing');document.body.classList.add('auth-ready');window.getWmsIsAdmin=()=>true;window.getWmsCanAccess=()=>true;window.getWmsActorName=()=> 'QA';</script>`);
-    if(file.endsWith('reorder-points-data.js'))body='const PK_ROP_DATA=[{code:"QA-ROP",name:"สินค้าทดสอบ",unit:"ขวด",rop:50,pattern:"สม่ำเสมอ",historyWeeks:38}];';
+    if(file.endsWith('reorder-points-data.js'))body='window.PK_ROP_DATA=[{code:"QA-ROP",name:"สินค้าทดสอบ",unit:"ขวด",rop:50,pattern:"สม่ำเสมอ",historyWeeks:38}];';
     return route.fulfill({body,contentType:file.endsWith('.html')?'text/html':file.endsWith('.css')?'text/css':file.endsWith('.js')?'text/javascript':'image/png'});
    });
    await page.clock.setFixedTime(new Date('2026-10-15T10:00:00+07:00'));

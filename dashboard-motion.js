@@ -13,16 +13,7 @@
  }
  function reveal(el,{distance=24,duration=380,delay=0}={}){
   if(!enabled()||!visible(el))return;
-  if(typeof window.Motion?.animateMini!=='function'){
-   animate(el,[{opacity:.65,transform:`translateX(${distance}px)`},{opacity:1,transform:'translateX(0)'}],duration,delay);return;
-  }
-  for(const entry of live)if(entry.el===el){entry.animation.cancel();live.delete(entry);}
-  const previous={opacity:el.style.opacity,transform:el.style.transform};
-  const control=Motion.animateMini(el,{opacity:[.65,1],transform:[`translateX(${distance}px)`,'translateX(0)']},{duration:duration/1000,delay:delay/1000,ease:[.22,1,.36,1]});
-  const restore=()=>{el.style.opacity=previous.opacity;el.style.transform=previous.transform;};
-  const animation={cancel(){control.cancel();restore();}},entry={el,animation};live.add(entry);
-  el.getAnimations().forEach(a=>a.id='pk-motion');
-  Promise.resolve(control).then(()=>{if(live.has(entry)){control.cancel();restore();live.delete(entry);}},()=>{restore();live.delete(entry);});
+  animate(el,[{opacity:.65,transform:`translateX(${distance}px)`},{opacity:1,transform:'translateX(0)'}],duration,delay);
  }
  function buildingGauges(replay=false){
   const needles=[...document.querySelectorAll('.building-gauge-needle')];if(replay)needles.forEach(el=>el.dataset.played='false');

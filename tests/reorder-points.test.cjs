@@ -5,7 +5,7 @@ const test = require('node:test');
 const {evaluate,counts,searchRows} = require('../reorder-points.js');
 
 const data = fs.readFileSync(path.join(__dirname,'..','reorder-points-data.js'),'utf8');
-const points = JSON.parse(data.match(/const PK_ROP_DATA = (\[.*\]);/)[1]);
+const points = JSON.parse(data.match(/window\.PK_ROP_DATA = (\[.*\]);/)[1]);
 
 test('imports all reviewed workbook ROP rows with code and unit', () => {
   assert.equal(points.length,978);
