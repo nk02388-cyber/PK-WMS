@@ -903,15 +903,15 @@
      they're variable-length and don't fit a fixed column. fse-items-header uses the same
      grid-template-columns so its labels line up with the cells below. */
   .fse-items-header {
-    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 70px 182px;
-    column-gap: 10px; min-width: 850px; padding: 0 12px; margin-bottom: 2px;
+    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 76px 210px;
+    column-gap: 14px; min-width: 920px; padding: 0 12px; margin-bottom: 2px;
     font-size: 10.5px; font-weight: 700; color: var(--text-secondary); text-transform: none; letter-spacing: 0.02em;
   }
   .fse-items-header .fse-col-remaining,
   .fse-items-header .fse-col-unit { text-align: right; }
   .fse-item-row {
-    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 70px 182px;
-    column-gap: 10px; row-gap: 4px; align-items: center; min-width: 850px; padding: 9px 12px;
+    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 76px 210px;
+    column-gap: 14px; row-gap: 4px; align-items: center; min-width: 920px; padding: 9px 12px;
     /* 21 Aug 2026: was `background: var(--card-bg, #fff)` -- same bug as .fse-add-form/
        .fse-withdraw-form input (fixed 21 Aug x31): --card-bg is never actually defined as a real
        theme token anywhere in this file, so it silently always fell back to hardcoded white. In
@@ -1276,6 +1276,23 @@
       flex: 0 0 220px;
       min-height: 220px;
     }
+    .fse-items { overflow-x: visible; }
+    .fse-items-header { display: none; }
+    .fse-item-row {
+      min-width: 0; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px;
+      padding: 11px 12px;
+    }
+    .fse-item-row .fse-item-code { grid-column: 1; grid-row: 1; }
+    .fse-item-row .fse-item-remaining-cell { grid-column: 2; grid-row: 1; }
+    .fse-item-row .fse-item-name { grid-column: 1; grid-row: 2; white-space: normal; }
+    .fse-item-row .fse-item-unit-cell { grid-column: 2; grid-row: 2; align-self: start; }
+    .fse-item-row .fse-item-lotno { grid-column: 1 / -1; grid-row: 3; color: var(--text-secondary); font-size: 11px; }
+    .fse-item-row .fse-item-lotno:not(.unknown)::before { content: "Lot: "; font-weight: 700; }
+    .fse-item-row .fse-item-actions {
+      grid-column: 1 / -1; grid-row: 4; justify-content: flex-start; margin-top: 3px; padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .fse-item-row .fse-item-meta, .fse-item-row .fse-item-history-line { grid-column: 1 / -1; }
   }
   .kota-chip-list {
     display:flex; flex-wrap:wrap; gap: 8px; margin-bottom: 14px; padding: 12px;

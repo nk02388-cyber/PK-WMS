@@ -20,6 +20,20 @@ const root=path.resolve(__dirname,'..');
 
    await page.evaluate(()=>{document.documentElement.dataset.theme='dark';activateTab(document.getElementById('tab-floorplan'));openZoomModal('M-1');palletDataReady=true;palletCanEdit=true;SLOT_ITEMS['M-1'] ||= {};SLOT_ITEMS['M-1']['M1-04']=[{code:'QA-PK',name:'ถุงมือทดสอบโหมดมืด',qty:5000,unit:'คู่',receiveDate:'2026-09-11',withdrawals:[{date:'2026-10-08',qty:2000,unit:'คู่',by:'QA'}]}];openSlotEdit('M-1','M1-04');});
    const row=page.locator('.fse-item-row').first();
+   const actionLayout=await row.evaluate(el=>{
+    const unit=el.querySelector('.fse-item-unit-cell').getBoundingClientRect();
+    const actions=el.querySelector('.fse-item-actions').getBoundingClientRect();
+    const rowRect=el.getBoundingClientRect();
+    return {unitRight:unit.right,actionsLeft:actions.left,actionsRight:actions.right,rowLeft:rowRect.left,rowRight:rowRect.right,viewportWidth:innerWidth,buttons:[...el.querySelectorAll('.fse-item-actions button')].map(button=>{const r=button.getBoundingClientRect();return {left:r.left,right:r.right}})};
+   });
+   if(viewport.width>900){
+    assert.ok(actionLayout.actionsLeft-actionLayout.unitRight>=10,'unit and actions stay visually separated');
+    assert.ok(actionLayout.actionsRight<=actionLayout.rowRight-4,'action group remains inside its row');
+   } else {
+    assert.ok(actionLayout.actionsLeft>=actionLayout.rowLeft+8,'tablet/mobile actions start inside the item card');
+    assert.ok(actionLayout.actionsRight<=actionLayout.rowRight-8,'tablet/mobile actions stay inside the item card');
+   }
+   for(const button of actionLayout.buttons)assert.ok(button.left>=actionLayout.actionsLeft&&button.right<=actionLayout.actionsRight,'action buttons do not overflow their group');
    function luminance(rgb){const c=rgb.match(/[\d.]+/g).slice(0,3).map(n=>Number(n)/255).map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4);return c[0]*.2126+c[1]*.7152+c[2]*.0722;}
    const contrast=(a,b)=>{const l=[luminance(a),luminance(b)].sort((x,y)=>y-x);return (l[0]+.05)/(l[1]+.05);};
    for(const state of ['withdrawing','returning','removing']){
