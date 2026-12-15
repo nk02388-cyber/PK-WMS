@@ -174,6 +174,7 @@
   document.addEventListener('click',event => { if (!panel.hidden && !event.target.closest('.notification-anchor')) close(); });
   document.addEventListener('keydown',event => { if (event.key === 'Escape' && !panel.hidden) { close(); toggle.focus(); } });
   document.addEventListener('visibilitychange',() => { if (!document.hidden) refreshPending(); });
+  window.addEventListener('online',refreshPending);
   window.addEventListener('storage',event => {
     if (event.key !== storageKey) return;
     ensureCurrentDay();
@@ -185,6 +186,13 @@
     setTimeout(() => { render(); refreshPending(); scheduleNextDay(); },Math.max(1000,next.getTime()-now.getTime()+100));
   }
   scheduleNextDay();
+  if (supabaseClient?.channel) {
+    supabaseClient.channel('pk-notifications-incoming-pallets')
+      .on('postgres_changes',{event:'*',schema:'public',table:'incoming_pallets'},() => refreshPending())
+      .subscribe(status => { if (status === 'SUBSCRIBED' && !document.hidden) refreshPending(); });
+  }
+  // Realtime is immediate; this visible-tab refresh also recovers if a connection or event is missed.
+  window.setInterval(() => { if (!document.hidden) refreshPending(); },60_000);
   function openAction(event) {
     const action = event.target.closest('[data-action]')?.dataset.action;
     if (!action) return;
