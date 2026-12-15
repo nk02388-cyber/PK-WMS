@@ -1222,8 +1222,7 @@
   .fse-item-actions.management-open .fse-item-action-menu { flex-basis: auto; max-width: 220px; opacity: 1; transform: translateX(0); pointer-events: auto; }
   .fse-item-actions .fse-item-manage-toggle { flex: 0 0 auto; }
   @media (hover:hover) and (pointer:fine) {
-    .fse-item-actions:has(.fse-item-manage-toggle):hover .fse-item-action-menu,
-    .fse-item-actions:has(.fse-item-manage-toggle):focus-within:has(:focus-visible) .fse-item-action-menu {
+    .fse-item-actions:has(.fse-item-manage-toggle):hover .fse-item-action-menu {
       flex-basis: auto; max-width: 220px; opacity: 1; transform: translateX(0); pointer-events: auto;
     }
   }
@@ -5938,14 +5937,13 @@ function renderSlotEdit() {
           ? `<button type="button" class="fse-remove-confirm-btn" data-idx="${i}">ยืนยันการลบ</button>
              <button type="button" class="fse-remove-cancel-btn" data-idx="${i}" title="ยกเลิก" aria-label="ยกเลิกการลบ ${escapeHtml(it.code)}">↩</button>`
           : `<button type="button" class="fse-item-remove" data-idx="${i}" title="ลบรายการนี้" aria-label="ลบรายการ ${escapeHtml(it.code)}">✕</button>`;
-        const managementIsOpen = managementOpenIndex === i || editItemIndex === i || withdrawOpenIndex === i || returnOpenIndex === i || removeConfirmIndex === i;
+        const managementIsOpen = managementOpenIndex === i || editItemIndex === i || removeConfirmIndex === i;
         const manageToggle = `<button type="button" class="fse-item-manage-toggle" data-idx="${i}" aria-expanded="${managementIsOpen}" aria-controls="fse-item-actions-${i}">${managementIsOpen ? 'ซ่อน' : 'จัดการ'}</button>`;
 
+        const quickActions = withdrawBtn + returnBtn;
         const actionControls = movementEdit ? '' : editItemIndex === i ? editBtn
-          : withdrawOpenIndex === i ? withdrawBtn
-          : returnOpenIndex === i ? returnBtn
           : removeConfirmIndex === i ? removeAction
-          : editBtn + withdrawBtn + returnBtn + removeAction;
+          : editBtn + removeAction;
 
         return `
         <div class="fse-item-row${withdrawOpenIndex === i ? ' withdrawing' : ''}${returnOpenIndex === i ? ' returning' : ''}${removeConfirmIndex === i ? ' removing' : ''}${editItemIndex === i ? ' editing-item' : ''}">
@@ -5954,7 +5952,7 @@ function renderSlotEdit() {
           ${lotNoCell}
           ${remainingCell}
           ${unitCell}
-          <div class="fse-item-actions${managementIsOpen ? ' management-open' : ''}" id="fse-item-actions-${i}" role="group" aria-label="จัดการรายการ ${escapeHtml(it.code)}"><div class="fse-item-action-menu">${actionControls}</div>${manageToggle}</div>
+          <div class="fse-item-actions${managementIsOpen ? ' management-open' : ''}" id="fse-item-actions-${i}" role="group" aria-label="จัดการรายการ ${escapeHtml(it.code)}"><div class="fse-item-quick-actions">${quickActions}</div><div class="fse-item-action-menu">${actionControls}</div>${manageToggle}</div>
           ${metaLine}
           ${history}
           ${renderMovementEditForm(it, i)}

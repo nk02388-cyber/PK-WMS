@@ -7,7 +7,7 @@ const root=path.resolve(__dirname,'..');
  const results=[];
  try {
   for(const viewport of [{width:1440,height:1000},{width:390,height:844},{width:768,height:1024}]){
-   const page=await browser.newPage({viewport});const errors=[];
+   const page=await browser.newPage({viewport,hasTouch:viewport.width<=800,isMobile:viewport.width<=800});const errors=[];
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',route=>{
     const u=new URL(route.request().url());if(u.hostname!=='localhost')return route.abort();
@@ -25,10 +25,12 @@ const root=path.resolve(__dirname,'..');
    assert.equal(codeCell.whiteSpace,'nowrap','product codes stay on one line');
    assert.ok(codeCell.scrollWidth<=codeCell.clientWidth+1,'long product code does not overflow its cell');
    assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'จัดการ','item actions start collapsed');
+   assert.equal(await row.locator('.fse-item-quick-actions .fse-item-withdraw-btn').isVisible(),true,'withdraw remains visible while management menu is collapsed');
+   assert.equal(await row.locator('.fse-item-quick-actions .fse-item-return-btn').isVisible(),true,'return remains visible while management menu is collapsed');
    await page.mouse.move(10,10);
    assert.equal(await row.locator('.fse-item-action-menu').evaluate(el=>getComputedStyle(el).opacity),'0','actions are hidden before expanding management');
-   const collapsedActionSize=await row.locator('.fse-item-actions').evaluate(el=>({width:el.getBoundingClientRect().width,button:el.querySelector('.fse-item-manage-toggle').getBoundingClientRect().width,border:getComputedStyle(el).borderTopColor}));
-   assert.ok(collapsedActionSize.width<=collapsedActionSize.button+4,'collapsed management has no wide empty bordered area');
+   const collapsedActionSize=await row.locator('.fse-item-actions').evaluate(el=>({width:el.getBoundingClientRect().width,quick:el.querySelector('.fse-item-quick-actions').getBoundingClientRect().width,toggle:el.querySelector('.fse-item-manage-toggle').getBoundingClientRect().width}));
+   assert.ok(collapsedActionSize.width<=collapsedActionSize.quick+collapsedActionSize.toggle+8,'collapsed management has no wide empty bordered area');
    if(viewport.width>900){
     await row.locator('.fse-item-actions').hover();
     await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='1');
@@ -47,7 +49,7 @@ const root=path.resolve(__dirname,'..');
    await row.locator('.fse-item-manage-toggle').click();
    await row.screenshot({path:`work/stock-card-actions-framed-${viewport.width}.png`});
    const actionFrames=await row.locator('.fse-item-action-menu button').evaluateAll(buttons=>buttons.map(button=>({label:button.textContent.trim(),border:getComputedStyle(button).borderTopWidth,borderColor:getComputedStyle(button).borderTopColor})));
-   assert.ok(actionFrames.length>=3&&actionFrames.every(button=>button.border!=='0px'&&button.borderColor!=='rgba(0, 0, 0, 0)'), 'each management action has a visible frame');
+   assert.ok(actionFrames.length>=2&&actionFrames.every(button=>button.border!=='0px'&&button.borderColor!=='rgba(0, 0, 0, 0)'), 'each management action has a visible frame');
    const actionLayout=await row.evaluate(el=>{
     const unit=el.querySelector('.fse-item-unit-cell').getBoundingClientRect();
     const actions=el.querySelector('.fse-item-actions').getBoundingClientRect();
