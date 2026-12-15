@@ -54,6 +54,8 @@ const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 assert.match(html,/id="incomingPalletCount"/);
 assert.match(html,/<label>RECEIVING NO\. \*<input id="incomingReceiptNo"/,'receipt form must show the receiving number label');
 assert.match(html,/<label>SUPPLIER NAME\. \*<input id="incomingSupplier"/,'receipt form must show the supplier name label');
+assert.match(html,/<label for="incomingProductCode">PRODUCT CODE \*<\/label>/,'receipt form must show the product code label');
+assert.match(html,/<label>PRODUCT NAME\.<input id="incomingProductName"/,'receipt form must show the product name label');
 assert.match(html,/id="incomingProductSuggestions"[^>]*role="listbox"/,'receipt search must expose selectable updated-stock results');
 assert.match(html,/id="incomingZoneSelect"[\s\S]*id="incomingSlotSelect"/,'putaway must offer zone and location selectors');
 assert.match(html,/4 ใบ\/พาเลต/);
