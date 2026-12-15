@@ -45,6 +45,9 @@ const root=path.resolve(__dirname,'..');
    }
    await row.screenshot({path:`work/stock-card-actions-hidden-${viewport.width}.png`});
    await row.locator('.fse-item-manage-toggle').click();
+   await row.screenshot({path:`work/stock-card-actions-framed-${viewport.width}.png`});
+   const actionFrames=await row.locator('.fse-item-action-menu button').evaluateAll(buttons=>buttons.map(button=>({label:button.textContent.trim(),border:getComputedStyle(button).borderTopWidth,borderColor:getComputedStyle(button).borderTopColor})));
+   assert.ok(actionFrames.length>=3&&actionFrames.every(button=>button.border!=='0px'&&button.borderColor!=='rgba(0, 0, 0, 0)'), 'each management action has a visible frame');
    const actionLayout=await row.evaluate(el=>{
     const unit=el.querySelector('.fse-item-unit-cell').getBoundingClientRect();
     const actions=el.querySelector('.fse-item-actions').getBoundingClientRect();

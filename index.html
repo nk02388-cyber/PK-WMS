@@ -1232,9 +1232,10 @@
   .fse-item-actions .fse-item-return-btn,
   .fse-item-actions .fse-item-remove {
     min-height: 28px; box-sizing: border-box; margin: 0; padding: 5px 10px;
-    border: 0; border-radius: 7px; background: transparent; color: var(--text-secondary);
+    border: 1px solid var(--baseline); border-radius: 7px; background: var(--surface-1); color: var(--text-secondary);
     font: inherit; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap;
-    transition: background-color .14s ease, color .14s ease, box-shadow .14s ease;
+    box-shadow: 0 1px 2px rgba(15,23,42,.08);
+    transition: background-color .14s ease, color .14s ease, border-color .14s ease, box-shadow .14s ease;
   }
   .fse-item-actions .fse-item-remove { width: 28px; padding: 0; color: var(--status-critical); font-size: 15px; }
   .fse-item-actions .fse-item-edit-btn:hover,
@@ -1249,9 +1250,9 @@
   .fse-item-actions .fse-remove-cancel-btn:focus-visible {
     outline: 3px solid var(--series-1-wash); outline-offset: 2px;
   }
-  .fse-item-actions .fse-item-edit-btn.active { background: var(--series-1); color: #fff; box-shadow: 0 1px 3px rgba(42,120,214,.28); }
-  .fse-item-actions .fse-item-withdraw-btn.active { background: #b56a00; color: #fff; box-shadow: 0 1px 3px rgba(181,106,0,.25); }
-  .fse-item-actions .fse-item-return-btn.active { background: var(--status-good); color: #fff; box-shadow: 0 1px 3px rgba(12,163,12,.24); }
+  .fse-item-actions .fse-item-edit-btn.active { background: var(--series-1); border-color: var(--series-1); color: #fff; box-shadow: 0 1px 3px rgba(42,120,214,.28); }
+  .fse-item-actions .fse-item-withdraw-btn.active { background: #b56a00; border-color: #b56a00; color: #fff; box-shadow: 0 1px 3px rgba(181,106,0,.25); }
+  .fse-item-actions .fse-item-return-btn.active { background: var(--status-good); border-color: var(--status-good); color: #fff; box-shadow: 0 1px 3px rgba(12,163,12,.24); }
   .fse-item-actions .fse-item-return-btn:disabled { opacity: .34; background: transparent; color: var(--text-muted); }
   .fse-item-actions .fse-remove-confirm-btn,
   .fse-item-actions .fse-remove-cancel-btn { min-height: 28px; border-radius: 7px; font: inherit; font-size: 11px; font-weight: 700; }
