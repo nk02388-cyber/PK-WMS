@@ -36,18 +36,16 @@ const root=path.resolve(__dirname,'..');
    assert.ok(collapsedActionSize.width<=collapsedActionSize.quick+collapsedActionSize.toggle+8,'collapsed management has no wide empty bordered area');
    if(viewport.width>900){
     await row.locator('.fse-item-actions').hover();
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='1');
-    assert.equal(await row.locator('.fse-item-manage-toggle').isVisible(),true,'manage trigger stays visible while actions slide out');
+    await page.waitForTimeout(250);
+    assert.equal(await row.locator('.fse-item-action-menu').evaluate(el=>getComputedStyle(el).opacity),'0','hover alone does not reveal management actions');
     await page.mouse.move(10,10);
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='0');
-   } else {
-    await row.locator('.fse-item-manage-toggle').click();
-    assert.equal(await row.locator('.fse-item-manage-toggle').getAttribute('aria-expanded'),'true');
-    assert.equal(await row.locator('.fse-item-action-menu').evaluate(el=>getComputedStyle(el).opacity),'1','touch users can reveal management actions');
-    assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'ซ่อน','expanded management can be collapsed again');
-    await row.locator('.fse-item-manage-toggle').click();
-    await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='0');
    }
+   await row.locator('.fse-item-manage-toggle').click();
+   assert.equal(await row.locator('.fse-item-manage-toggle').getAttribute('aria-expanded'),'true');
+   assert.equal(await row.locator('.fse-item-action-menu').evaluate(el=>getComputedStyle(el).opacity),'1','click or tap reveals management actions');
+   assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'ซ่อน','expanded management can be collapsed again');
+   await row.locator('.fse-item-manage-toggle').click();
+   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.fse-item-action-menu')).opacity==='0');
    await row.screenshot({path:`work/stock-card-actions-hidden-${viewport.width}.png`});
    await row.locator('.fse-item-manage-toggle').click();
    await row.screenshot({path:`work/stock-card-actions-framed-${viewport.width}.png`});
