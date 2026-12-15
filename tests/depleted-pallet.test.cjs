@@ -8,7 +8,7 @@ test('zero balances leave active rows but retain history, original indices and r
  const before=JSON.stringify(items);
  const ctx=vm.createContext({editingSlot:{zone:'T-1',slot:'T1-01'},slotItemsFor:()=>items,
   fseSlotTitle:{},fseItemCount:{},fseItemsList:{},FSE_ITEMS_HEADER:'',
-  editItemIndex:null,withdrawOpenIndex:null,returnOpenIndex:null,removeConfirmIndex:null,movementEdit:null,
+  editItemIndex:null,withdrawOpenIndex:null,returnOpenIndex:null,managementOpenIndex:null,removeConfirmIndex:null,movementEdit:null,
   escapeHtml:value=>String(value??''),renderStockMovement:(item)=>`<p>LOG-${item.code}</p>`,renderMovementEditForm:()=>'',
   latestPalletMovements:()=>[],renderSlotBalance:()=>'',updateAddBtnState(){},updateWithdrawBtnState(){},updateReturnBtnState(){},fmt3:String});
  vm.runInContext(['getRemainingQty','getReturnableQty','renderReturnForm','renderSlotEdit'].map(extract).join('\n'),ctx);

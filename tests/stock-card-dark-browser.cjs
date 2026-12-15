@@ -25,6 +25,15 @@ const root=path.resolve(__dirname,'..');
    assert.notEqual(codeCell.whiteSpace,'nowrap','long product code may wrap instead of being clipped');
    assert.notEqual(codeCell.textOverflow,'ellipsis','long product code is not replaced by an ellipsis');
    assert.ok(codeCell.scrollWidth<=codeCell.clientWidth+1,'long product code does not overflow its cell');
+   assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'จัดการ','item actions start collapsed');
+   assert.equal(await row.locator('.fse-item-edit-btn').count(),0,'edit action is hidden before expanding management');
+   await row.locator('.fse-item-manage-toggle').click();
+   assert.equal(await row.locator('.fse-item-manage-toggle').getAttribute('aria-expanded'),'true');
+   assert.equal(await row.locator('.fse-item-edit-btn').count(),1,'management actions are revealed on demand');
+   assert.equal(await row.locator('.fse-item-manage-toggle').textContent(),'ซ่อน','expanded management can be collapsed again');
+   await row.locator('.fse-item-manage-toggle').click();
+   assert.equal(await row.locator('.fse-item-edit-btn').count(),0,'collapsing management hides the action buttons');
+   await row.locator('.fse-item-manage-toggle').click();
    const actionLayout=await row.evaluate(el=>{
     const unit=el.querySelector('.fse-item-unit-cell').getBoundingClientRect();
     const actions=el.querySelector('.fse-item-actions').getBoundingClientRect();

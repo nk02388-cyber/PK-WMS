@@ -903,15 +903,15 @@
      they're variable-length and don't fit a fixed column. fse-items-header uses the same
      grid-template-columns so its labels line up with the cells below. */
   .fse-items-header {
-    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 76px 210px;
-    column-gap: 14px; min-width: 920px; padding: 0 12px; margin-bottom: 2px;
+    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 76px 250px;
+    column-gap: 14px; min-width: 960px; padding: 0 12px; margin-bottom: 2px;
     font-size: 10.5px; font-weight: 700; color: var(--text-secondary); text-transform: none; letter-spacing: 0.02em;
   }
   .fse-items-header .fse-col-remaining,
   .fse-items-header .fse-col-unit { text-align: right; }
   .fse-item-row {
-    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 76px 210px;
-    column-gap: 14px; row-gap: 4px; align-items: center; min-width: 920px; padding: 9px 12px;
+    display: grid; grid-template-columns: 120px minmax(220px, 1fr) 105px 90px 76px 250px;
+    column-gap: 14px; row-gap: 4px; align-items: center; min-width: 960px; padding: 9px 12px;
     /* 21 Aug 2026: was `background: var(--card-bg, #fff)` -- same bug as .fse-add-form/
        .fse-withdraw-form input (fixed 21 Aug x31): --card-bg is never actually defined as a real
        theme token anywhere in this file, so it silently always fell back to hardcoded white. In
@@ -974,6 +974,13 @@
     line-height: 1; padding: 2px 5px; flex-shrink: 0;
   }
   .fse-item-remove:hover { color: #e74c3c; }
+  .fse-item-manage-toggle {
+    min-height: 30px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface-1); color: var(--text-secondary); font: inherit; font-size: 11px;
+    font-weight: 700; white-space: nowrap; cursor: pointer;
+  }
+  .fse-item-manage-toggle:hover { background: var(--gridline); color: var(--text-primary); }
+  .fse-item-manage-toggle:focus-visible { outline: 3px solid var(--series-1-wash); outline-offset: 2px; }
   /* 21 Aug 2026: the "ยืนยันการลบ"/cancel pair shown in place of "✕" once removeConfirmIndex is
      armed for a row -- see the removeAction template logic in renderSlotEdit(). */
   .fse-remove-confirm-btn {
@@ -1199,7 +1206,7 @@
   /* Unified warehouse action language: all idle actions share one quiet control strip.
      Semantic color appears only after an action is selected, so operators read state before color. */
   .fse-item-actions {
-    gap: 2px; padding: 3px; min-height: 34px; width: max-content; justify-self: end; box-sizing: border-box;
+    gap: 2px; padding: 3px; min-height: 34px; width: 100%; justify-self: stretch; box-sizing: border-box;
     border: 1px solid var(--border); border-radius: 10px; background: var(--surface-1);
     box-shadow: 0 1px 2px rgba(15,23,42,.05);
   }
@@ -5430,6 +5437,7 @@ let editingSlot = null; // { zone, slot } while the panel is open, else null
 let withdrawOpenIndex = null; // index (within the current slot's item list) whose "เบิก" mini-form is expanded, else null
 let returnOpenIndex = null; // index whose "รับคืน" form is expanded, else null
 let editItemIndex = null; // index of the item whose inline edit form is open, else null
+let managementOpenIndex = null; // row whose management actions are expanded, else null
 let movementEdit = null;
 let movementSaving = false;
 // removeConfirmIndex: 21 Aug 2026, per Pornchai's request -- clicking "✕" no longer deletes the
@@ -5912,12 +5920,16 @@ function renderSlotEdit() {
           ? `<button type="button" class="fse-remove-confirm-btn" data-idx="${i}">ยืนยันการลบ</button>
              <button type="button" class="fse-remove-cancel-btn" data-idx="${i}" title="ยกเลิก" aria-label="ยกเลิกการลบ ${escapeHtml(it.code)}">↩</button>`
           : `<button type="button" class="fse-item-remove" data-idx="${i}" title="ลบรายการนี้" aria-label="ลบรายการ ${escapeHtml(it.code)}">✕</button>`;
+        const managementIsOpen = managementOpenIndex === i;
+        const manageToggle = `<button type="button" class="fse-item-manage-toggle" data-idx="${i}" aria-expanded="${managementIsOpen}" aria-controls="fse-item-actions-${i}">${managementIsOpen ? 'ซ่อน' : 'จัดการ'}</button>`;
 
         const activeAction = movementEdit ? '' : editItemIndex === i ? editBtn
           : withdrawOpenIndex === i ? withdrawBtn
           : returnOpenIndex === i ? returnBtn
           : removeConfirmIndex === i ? removeAction
-          : editBtn + withdrawBtn + returnBtn + removeAction;
+          : managementOpenIndex === i ? editBtn + withdrawBtn + returnBtn + removeAction
+          : manageToggle;
+        const visibleActions = activeAction + (managementIsOpen && !movementEdit ? manageToggle : '');
 
         return `
         <div class="fse-item-row${withdrawOpenIndex === i ? ' withdrawing' : ''}${returnOpenIndex === i ? ' returning' : ''}${removeConfirmIndex === i ? ' removing' : ''}${editItemIndex === i ? ' editing-item' : ''}">
@@ -5926,7 +5938,7 @@ function renderSlotEdit() {
           ${lotNoCell}
           ${remainingCell}
           ${unitCell}
-          <div class="fse-item-actions" role="group" aria-label="จัดการรายการ ${escapeHtml(it.code)}">${activeAction}</div>
+          <div class="fse-item-actions" id="fse-item-actions-${i}" role="group" aria-label="จัดการรายการ ${escapeHtml(it.code)}">${visibleActions}</div>
           ${metaLine}
           ${history}
           ${renderMovementEditForm(it, i)}
@@ -6327,6 +6339,7 @@ function openSlotEdit(zoneCode, slotCode) {
   withdrawOpenIndex = null;
   returnOpenIndex = null; // never carry an expanded "เบิก" form over from whatever slot was open before
   editItemIndex = null;
+  managementOpenIndex = null;
   removeConfirmIndex = null; // never carry an armed delete-confirmation over either
   slotEditPanel.hidden = false;
   renderSlotEdit();
@@ -6349,6 +6362,7 @@ function closeSlotEdit() {
   withdrawOpenIndex = null;
   returnOpenIndex = null;
   editItemIndex = null;
+  managementOpenIndex = null;
   removeConfirmIndex = null;
   slotEditPanel.hidden = true;
   highlightEditingSlot();
@@ -6633,6 +6647,17 @@ fseItemsList.addEventListener('click', async (e) => {
   }
 
   const editBtn = e.target.closest('.fse-item-edit-btn');
+  const manageToggle = e.target.closest('.fse-item-manage-toggle');
+  if (manageToggle) {
+    const idx = parseInt(manageToggle.dataset.idx, 10);
+    managementOpenIndex = managementOpenIndex === idx ? null : idx;
+    renderSlotEdit();
+    const focusTarget = fseItemsList.querySelector(managementOpenIndex === idx
+      ? `.fse-item-edit-btn[data-idx="${idx}"]`
+      : `.fse-item-manage-toggle[data-idx="${idx}"]`);
+    focusTarget?.focus();
+    return;
+  }
   if (editBtn) {
     const idx = parseInt(editBtn.dataset.idx, 10);
     editItemIndex = editItemIndex === idx ? null : idx;
@@ -6685,6 +6710,7 @@ fseItemsList.addEventListener('click', async (e) => {
     withdrawOpenIndex = null;
   returnOpenIndex = null;
     editItemIndex = null;
+    managementOpenIndex = null;
     syncAfterSlotEdit();
     showFseFeedback('ลบรายการแล้ว');
     return;
@@ -6700,6 +6726,7 @@ fseItemsList.addEventListener('click', async (e) => {
     withdrawOpenIndex = null;
   returnOpenIndex = null;
     editItemIndex = null;
+    managementOpenIndex = null;
     syncAfterSlotEdit();
     showFseFeedback('ลบรายการแล้ว');
     return;
