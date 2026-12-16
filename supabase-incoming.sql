@@ -67,6 +67,7 @@ create table if not exists public.incoming_pallets (
   unit text not null,
   quantity numeric(18,3) not null check (quantity > 0),
   received_on date not null,
+  received_time time without time zone,
   manufactured_on date,
   expires_on date,
   received_by text not null,
@@ -87,9 +88,10 @@ grant select on public.incoming_pallets to anon, authenticated;
 drop policy if exists incoming_pallets_read on public.incoming_pallets;
 create policy incoming_pallets_read on public.incoming_pallets for select to anon, authenticated using (true);
 
+drop function if exists public.create_incoming_pallet(text,text,text,text,text,text,numeric,date,date,date,text,uuid);
 create or replace function public.create_incoming_pallet(
   p_receiving_no text,p_supplier_name text,p_product_code text,p_product_name text,
-  p_lot_no text,p_unit text,p_quantity numeric,p_received_on date,
+  p_lot_no text,p_unit text,p_quantity numeric,p_received_on date,p_received_time time without time zone,
   p_manufactured_on date,p_expires_on date,p_actor text,p_request_id uuid
 ) returns public.incoming_pallets language plpgsql security definer set search_path = '' as $$
 declare row_out public.incoming_pallets;
@@ -101,7 +103,7 @@ begin
     or length(btrim(coalesce(p_unit,''))) not between 1 and 80
     or length(btrim(coalesce(p_actor,''))) not between 1 and 100
     or length(coalesce(p_lot_no,'')) > 120 or p_quantity is null or p_quantity <= 0
-    or p_received_on is null or (p_manufactured_on is not null and p_expires_on is not null and p_expires_on < p_manufactured_on) then
+    or p_received_on is null or p_received_time is null or (p_manufactured_on is not null and p_expires_on is not null and p_expires_on < p_manufactured_on) then
     raise exception 'INCOMING_INVALID: required receipt or pallet information is missing' using errcode='22023';
   end if;
   -- Serialize running numbers for one FM-ST-011 document, even across devices.
@@ -110,15 +112,15 @@ begin
   if found then return row_out; end if;
   insert into public.incoming_pallets
     (request_id,receiving_no,running_no,supplier_name,product_code,product_name,lot_no,unit,quantity,
-     received_on,manufactured_on,expires_on,received_by)
+     received_on,received_time,manufactured_on,expires_on,received_by)
   values (p_request_id,document_no,(select coalesce(max(running_no),0)+1 from public.incoming_pallets where receiving_no=document_no),
     btrim(p_supplier_name),upper(btrim(p_product_code)),btrim(p_product_name),btrim(coalesce(p_lot_no,'')),
-    btrim(p_unit),p_quantity,p_received_on,p_manufactured_on,p_expires_on,btrim(p_actor)) returning * into row_out;
+    btrim(p_unit),p_quantity,p_received_on,p_received_time,p_manufactured_on,p_expires_on,btrim(p_actor)) returning * into row_out;
   return row_out;
 end;
 $$;
-revoke all on function public.create_incoming_pallet(text,text,text,text,text,text,numeric,date,date,date,text,uuid) from public,anon,authenticated;
-grant execute on function public.create_incoming_pallet(text,text,text,text,text,text,numeric,date,date,date,text,uuid) to anon,authenticated;
+revoke all on function public.create_incoming_pallet(text,text,text,text,text,text,numeric,date,time,date,date,text,uuid) from public,anon,authenticated;
+grant execute on function public.create_incoming_pallet(text,text,text,text,text,text,numeric,date,time,date,date,text,uuid) to anon,authenticated;
 
 create or replace function public.putaway_incoming_pallet(
   p_tag_id uuid,p_zone text,p_slot text,p_actor text
@@ -140,7 +142,7 @@ begin
   if tag.status <> 'pending' then raise exception 'INCOMING_ALREADY_STORED: pallet tag was already stored' using errcode='23505'; end if;
   item := pg_catalog.jsonb_build_object(
     'inboundTagId',tag.id,'code',tag.product_code,'name',tag.product_name,'lotNo',tag.lot_no,
-    'receiveDate',tag.received_on,'receivedAt',tag.received_at,'receiveReference',tag.receiving_no,
+    'receiveDate',tag.received_on,'receiveTime',tag.received_time,'receivedAt',tag.received_at,'receiveReference',tag.receiving_no,
     'receivedBy',tag.received_by,'qty',tag.quantity,'remainingQty',tag.quantity,'unit',tag.unit,
     'manufacturedOn',tag.manufactured_on,'expiresOn',tag.expires_on,'supplierName',tag.supplier_name,
     'withdrawals',pg_catalog.jsonb_build_array());

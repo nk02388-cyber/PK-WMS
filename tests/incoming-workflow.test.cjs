@@ -47,9 +47,17 @@ const s1Locations=fs.readFileSync(path.join(__dirname,'..','supabase-s1-location
 for(const code of ['S1-15','S1-16','S1-17'])assert.ok(s1Locations.includes(`('S-1','${code}')`),'existing installations can register each new S1 position');
 const batchSql=fs.readFileSync(path.join(__dirname,'..','supabase-incoming-batches.sql'),'utf8');
 assert.match(batchSql,/create unique index if not exists incoming_pallets_batch_index_idx/);
+assert.match(sql,/received_time time without time zone[,\n]/i,'receipt time must be stored separately from the server audit timestamp');
+assert.match(batchSql,/p_received_time time without time zone/,'batch RPC must accept the entered receipt time');
+assert.match(batchSql,/received_on,received_time,[\s\S]*p_received_on,p_received_time/,'each pallet tag must persist the entered receipt time');
+assert.match(sql,/receiveTime',tag\.received_time/,'putaway must copy receipt time to pallet stock metadata');
 assert.match(batchSql,/total_from_tags <> p_total_quantity/);
 assert.match(batchSql,/for i in 1\.\.p_pallet_count loop[\s\S]*insert into public\.incoming_pallets/);
 assert.match(batchSql,/pg_catalog\.jsonb_agg\(to_jsonb\(tag\) order by tag\.batch_index\)/);
+const migration=fs.readFileSync(path.join(__dirname,'..','supabase-incoming-receive-time.sql'),'utf8');
+assert.match(migration,/alter table public\.incoming_pallets add column if not exists received_time/i,'existing databases need an additive receipt-time migration');
+assert.doesNotMatch(migration,/received_time time without time zone not null default localtime/i,'old rows must remain unknown instead of receiving a fabricated time');
+assert.match(migration,/drop function if exists public\.create_incoming_batch\([^;]*date,date,date,text,uuid\)/,'migration must replace the previous batch RPC signature');
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 assert.match(html,/id="incomingPalletCount"/);
 assert.match(html,/<label>RECEIVING NO\. \*<input id="incomingReceiptNo"/,'receipt form must show the receiving number label');
@@ -57,6 +65,7 @@ assert.match(html,/<label>SUPPLIER NAME\. \*<input id="incomingSupplier"/,'recei
 assert.match(html,/<label for="incomingProductCode">PRODUCT CODE \*<\/label>/,'receipt form must show the product code label');
 assert.match(html,/<label>PRODUCT NAME\.<input id="incomingProductName"/,'receipt form must show the product name label');
 assert.match(html,/<label>เลขที่ PO \*<input id="incomingLot"/,'receipt form must show the PO number field');
+assert.match(html,/<label>เวลารับเข้า \*<input id="incomingReceivedTime" type="time" required/,'receipt form must capture receiving time');
 assert.match(html,/id="incomingProductSuggestions"[^>]*role="listbox"/,'receipt search must expose selectable updated-stock results');
 assert.match(html,/id="incomingZoneSelect"[\s\S]*id="incomingSlotSelect"/,'putaway must offer zone and location selectors');
 assert.match(html,/4 ใบ\/พาเลต/);
@@ -64,6 +73,9 @@ assert.match(html,/id="incomingWorkflowTabs"[\s\S]*data-incoming-view="receive"[
 const ui=fs.readFileSync(path.join(__dirname,'..','incoming-ui.js'),'utf8');
 assert.match(ui,/return STOCK\.items\|\|\[\]/,'receipt search must use the refreshed stock rather than pallet entries');
 assert.match(ui,/rpc\('create_incoming_batch'/,'the receipt form must create all pallet tags as one batch');
+assert.match(ui,/p_received_time:\$\('incomingReceivedTime'\)\.value/,'the receipt time must be sent to the batch RPC');
+assert.match(ui,/WmsDates\.date\(row\.received_on\)[\s\S]*row\.received_time/,'the recent receipt list must show the saved date and time');
+assert.match(ui,/เวลารับเข้า: \$\{esc\(tag\.received_time\|\|'—'\)\}/,'printed tags must show the saved receiving time');
 assert.match(ui,/PKIncoming\.labelSheets\(tags\)/,'printing must group copies by pallet');
 assert.match(ui,/ZONE_SLOTS\[zone\]/,'the location selector must use mapped floor-plan slots');
 assert.match(ui,/selectLocation\(PKBarcode\.locationPayload\(zoneSelect\.value,slotSelect\.value\)\)/,'selected locations must use the same validation as scanned QR locations');

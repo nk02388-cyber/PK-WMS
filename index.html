@@ -3134,6 +3134,7 @@ header.top .header-logo { border-radius: 14px; }
               <h4><span>3</span> วันที่และผู้รับ</h4>
               <div class="incoming-fields incoming-date-fields">
               <label>วันที่รับ *<input id="incomingReceivedOn" lang="en-GB" type="date" required></label>
+              <label>เวลารับเข้า *<input id="incomingReceivedTime" type="time" required></label>
               <label>วันที่ผลิต<input id="incomingManufacturedOn" lang="en-GB" type="date"></label>
               <label>วันหมดอายุ<input id="incomingExpiresOn" lang="en-GB" type="date"></label>
               <label>ผู้รับเข้า *<input id="incomingReceiver" required maxlength="100"></label>
@@ -5552,7 +5553,7 @@ function movementDateKey(value) {
 
 function getStockMovement(item) {
   const rows = [];
-  if (movementNumber(item.qty) !== 0 || !(item.transfersIn || []).length) rows.push({ type: 'receive', index: 0, label: 'รับเข้า', date: item.receiveDate || '',
+  if (movementNumber(item.qty) !== 0 || !(item.transfersIn || []).length) rows.push({ type: 'receive', index: 0, label: 'รับเข้า', date: item.receiveDate || '', receiveTime:item.receiveTime || '',
     qty: movementNumber(item.qty), lotNo: item.lotNo || '', by: item.receivedBy || '', unit: item.unit || '', reference: item.receiveReference || '', recordedAt: item.receivedAt || '' });
   for (const [key, type, label] of [['withdrawals', 'withdraw', 'เบิก'], ['returns', 'return', 'รับคืน']]) {
     (item[key] || []).forEach((row, index) => rows.push({ type, index, label, date: row.date || '',
@@ -5826,7 +5827,7 @@ function renderStockMovement(item, itemIndex) {
     <div class="stock-movement-scroll" tabindex="0" role="region" aria-label="ตารางความเคลื่อนไหวสินค้า">
       <table><thead><tr><th>วันที่</th><th>Lot / PK No.</th><th>รายการ</th><th class="num sm-in">รับเข้า</th><th class="num sm-out">จ่ายออก</th><th class="num sm-balance">คงเหลือ</th><th>ผู้ทำรายการ</th><th>เลขเอกสาร</th><th>บันทึกเมื่อ</th><th>จัดการ</th></tr></thead>
       <tbody>${ledger.rows.map(row => `<tr>
-        <td class="sm-date">${formatMovementDate(row.date)}</td><td>${escapeHtml(row.lotNo || '—')}</td>
+        <td class="sm-date">${formatMovementDate(row.date)}${row.type === 'receive' && row.receiveTime ? `<small class="sm-receive-time">รับเข้า ${escapeHtml(row.receiveTime)}</small>` : ''}</td><td>${escapeHtml(row.lotNo || '—')}</td>
          <td class="sm-${row.type}">${escapeHtml(row.label)}</td>
          <td class="num sm-in">${['withdraw','transfer_out','scrap','move'].includes(row.type) ? '—' : number(row.qty)}</td>
          <td class="num sm-out">${['withdraw','transfer_out','scrap'].includes(row.type) ? number(row.qty) : '—'}</td>
@@ -10604,7 +10605,7 @@ window.addEventListener('pageshow', () => {
 <script src="barcode-ui.js?v=20261127-label-code-name-columns"></script>
 <script src="incoming-workflow.js?v=20261008-keywords1"></script>
 <script src="supplier-options.js?v=20260924-1"></script>
-<script src="incoming-ui.js?v=20261021-product-name1"></script>
+<script src="incoming-ui.js?v=20261216-receive-time1"></script>
 <script src="daily-movements.js?v=20261021-dates1"></script>
 <script src="product-history.js?v=20261021-dates1"></script>
 <script src="top-withdrawals.js?v=20260925-2"></script>

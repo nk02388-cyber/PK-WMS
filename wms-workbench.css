@@ -21,6 +21,7 @@
 .viz-root .incoming-list table{font-variant-numeric:tabular-nums}
 .viz-root .incoming-list :is(th,td){padding:12px;line-height:1.6}
 .viz-root .incoming-list thead th{position:sticky;top:0;z-index:1;background:var(--surface-2)}
+.viz-root .sm-receive-time{display:block;color:var(--text-muted);font-size:12px;line-height:1.4;white-space:nowrap}
 .viz-root .incoming-step .incoming-primary:not(:disabled){background:var(--series-1)!important;border-color:var(--series-1)!important;color:var(--on-accent)!important}
 
 /* Entry screens retain the compact flow while matching the dashboard's surfaces. */

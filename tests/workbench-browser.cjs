@@ -56,6 +56,9 @@ const root=path.resolve(__dirname,'..');
  await page.locator('#notificationToggle').click();assert.equal(await page.locator('#notificationPanel').isVisible(),true);await page.keyboard.press('Escape');
  await page.evaluate(()=>activateTab(document.getElementById('tab-incoming')));await page.waitForTimeout(450);
  assert.equal(await page.locator('#incomingReceiveForm').isVisible(),true);
+ assert.equal(await page.locator('#incomingReceivedTime').getAttribute('type'),'time');assert.match(await page.locator('#incomingReceivedTime').inputValue(),/^\d{2}:\d{2}$/,'receipt time defaults to current Bangkok time');
+ assert.ok(await page.locator('label').filter({has:page.locator('#incomingReceivedTime')}).isVisible());
+ const stockCard=await page.evaluate(()=>renderStockMovement({code:'QA-RECEIVE',qty:1,remainingQty:1,unit:'กล่อง',receiveDate:'2026-12-16',receiveTime:'09:37'},0));assert.match(stockCard,/รับเข้า 09:37/,'the stock card shows the saved receipt time');
  for(const theme of ['light','dark']){await page.evaluate(t=>{document.documentElement.dataset.theme=t;document.getElementById('notificationToastStack').replaceChildren();},theme);await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);await page.screenshot({path:'work/workbench-incoming-'+theme+'-'+viewport.width+'.png'});}
  assert.deepEqual(errors.filter(e=>!e.includes('supabase')),[]);console.log('PASS workbench forms/actions/incoming light-dark '+viewport.width);await page.close();
  } }finally{await browser.close()}})();
