@@ -12,7 +12,7 @@ const before = JSON.stringify(items);
 const ctx = vm.createContext({
   SLOT_ITEMS:{}, editingSlot: { zone: 'F', slot: 'F-18' }, fseSlotTitle: {}, fseItemCount: {}, fseItemsList: {},
   FSE_ITEMS_HEADER: '', slotItemsFor: () => items, renderSlotBalance() {}, getReturnableQty: () => 6,
-  editItemIndex: null, withdrawOpenIndex: null, returnOpenIndex: null, removeConfirmIndex: null,
+  editItemIndex: null, managementOpenIndex: null, withdrawOpenIndex: null, returnOpenIndex: null, removeConfirmIndex: null,
   movementEdit: null, fmt3: String,
   updateAddBtnState() {}, updateWithdrawBtnState() {}, updateReturnBtnState() {},
   escapeHtml: s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'),

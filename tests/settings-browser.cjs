@@ -21,7 +21,7 @@ const selectedMenus=page=>page.locator('#accountCreateForm input[name=menu_acces
  if(width<1024)await page.locator('#sidebarToggle').click();
  await page.locator('#tab-settings').click();await page.locator('#accountUserList .account-user').first().waitFor();
  assert.equal(await page.locator('#pane-settings').isVisible(),true);assert.equal(await page.locator('#accountAdmin').isVisible(),true);
- assert.equal(await page.locator('#accountCreateForm input[value="settings"]').count(),0);assert.equal(await page.locator('#accountCreateForm input[value="warehouse-operations"]').count(),0);
+ assert.equal(await page.locator('#accountCreateForm input[value="settings"]').count(),0);assert.equal(await page.locator('#accountCreateForm input[value="warehouse-operations"]').count(),1);assert.equal(await page.locator('#accountCreateForm input[value="warehouse-operations"]').isChecked(),false);
  assert.equal(await page.locator('#accountCreateForm input[name="credential"]').isVisible(),true);
  assert.deepEqual(await selectedMenus(page),paeMenus);
  assert.deepEqual(await page.locator('.account-user').filter({has:page.getByText('Worker',{exact:true})}).locator('input[name=menu_access]:checked').evaluateAll(inputs=>inputs.map(input=>input.value)),['stock']);

@@ -62,5 +62,5 @@ function render(){
  playMotion();
  note.textContent='ข้อมูลประวัติในรายการพาเลตทุกโซน · นับจำนวนรายการ ไม่รวมจำนวนสินค้าต่างหน่วย · ไม่รวมย้ายภายใน'+(s.undated?' · มี '+number(s.undated)+' รายการไม่มีวันที่ที่ถูกต้อง จึงไม่รวมในกราฟ':'');
 }
-from.addEventListener('change',()=>{last='';render();});date.addEventListener('change',()=>{last='';render();});window.PKDashboardInsights={refresh:render,animate:playMotion,cancel:cancelMotion};render();
+from.addEventListener('change',()=>{last='';render();});date.addEventListener('change',()=>{if(dateKey(date.value)&&(!dateKey(from.value)||from.value>date.value))from.value=date.value.slice(0,7)+'-01';last='';render();});window.PKDashboardInsights={refresh:render,animate:playMotion,cancel:cancelMotion};render();
 })();

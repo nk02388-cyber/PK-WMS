@@ -23,21 +23,14 @@ const root=path.resolve(__dirname,'..');
 
  for(const theme of ['light','dark']){
   await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
-  await page.evaluate(()=>{window.getWmsIsAdmin=()=>true;window.requestWarehouseOperationsPin();});
-  const dialog=page.locator('.warehouse-pin-dialog');
-  await dialog.waitFor({state:'visible'});
   const expected=theme==='light'?'rgb(38, 116, 87)':'rgb(158, 213, 186)';
-  assert.equal(await dialog.locator('button[type=submit]').evaluate(el=>getComputedStyle(el).backgroundColor),expected);
-  assert.equal(await dialog.evaluate(el=>getComputedStyle(el).backgroundColor),theme==='light'?'rgb(255, 255, 255)':'rgb(30, 48, 56)');
-  assert.equal(await dialog.locator('input').evaluate(el=>getComputedStyle(el).outlineColor),theme==='light'?'rgb(75, 158, 128)':'rgb(158, 213, 186)');
-  assert.equal(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}),true);
-  await dialog.evaluate(async el=>{await Promise.all(el.getAnimations().map(animation=>animation.finished));});
-  await page.screenshot({path:'work/pin-design-'+theme+'-'+viewport.width+'.png'});
-  await dialog.locator('button[type=button]').click();
   await page.evaluate(()=>document.querySelector('#actionConfirmationDialog').showModal());
   const confirmation=page.locator('#actionConfirmationDialog');
   assert.equal(await confirmation.locator('button[type=submit]').evaluate(el=>getComputedStyle(el).backgroundColor),expected);
   assert.equal(await confirmation.evaluate(el=>getComputedStyle(el).backgroundColor),theme==='light'?'rgb(255, 255, 255)':'rgb(30, 48, 56)');
+  assert.equal(await confirmation.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight}),true);
+  await confirmation.evaluate(async el=>{await Promise.all(el.getAnimations().map(animation=>animation.finished));});
+  await page.screenshot({path:'work/confirmation-design-'+theme+'-'+viewport.width+'.png'});
   await confirmation.evaluate(el=>el.close());
  }
  console.log('PASS modal theme '+viewport.width);await page.close();} }finally{await browser.close()}})();

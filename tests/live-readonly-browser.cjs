@@ -25,7 +25,7 @@ const {webkit}=require('C:/Users/ADMIN/.cache/codex-runtimes/codex-primary-runti
   }
   const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('https://bcl-wms.vercel.app/operations/',{waitUntil:'networkidle'});
-  const denied=await page.locator('body').innerText();assert.match(denied,/Admin/);assert.match(denied,/กลับ PK WMS/);
+  const denied=await page.locator('body').innerText();assert.match(denied,/admin/i);assert.match(denied,/กลับไปเว็บ PK WMS/);
   report.push({operationsAnonymousMessage:denied,pageErrors:errors});assert.deepEqual(errors,[]);
   const assets=new Set();for(const pathname of ['/','/operations/']){
    const response=await fetch('https://bcl-wms.vercel.app'+pathname);assert.equal(response.status,200);const html=await response.text();
