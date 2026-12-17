@@ -166,7 +166,11 @@
   }
   async function refreshList() {
     if (!supabaseClient) { status('incomingListStatus','ยังไม่ได้เชื่อมต่อฐานข้อมูล',true); window.PKNotifications?.refresh(); return; }
-    const {data,error}=await supabaseClient.from('incoming_pallets').select('*').order('received_at',{ascending:false}).limit(100);
+    const [listResult,countResult]=await Promise.all([
+      supabaseClient.from('incoming_pallets').select('*').order('received_at',{ascending:false}).limit(100),
+      supabaseClient.from('incoming_pallets').select('id',{count:'exact',head:true}).eq('status','pending')
+    ]);
+    const {data,error}=listResult;
     if (error) {
       status('incomingListStatus',error.code==='42P01'||error.code==='PGRST205'
         ? 'ยังไม่มีตารางรับเข้าในฐานข้อมูล · ต้องติดตั้ง supabase-incoming.sql ก่อนใช้งาน'
@@ -174,8 +178,13 @@
       $('incomingList').replaceChildren(); window.PKNotifications?.refresh(); return;
     }
     const rows=data||[];
-    $('tabBadgeIncoming').textContent=`${number(rows.filter(row=>row.status==='pending').length)} รอจัดเก็บ`;
-    status('incomingListStatus',`แสดง ${number(rows.length)} ป้ายล่าสุด · รอจัดเก็บ ${number(rows.filter(row=>row.status==='pending').length)} ป้าย`);
+    if (countResult.error||countResult.count==null) {
+      $('tabBadgeIncoming').textContent='— รอจัดเก็บ';
+      status('incomingListStatus',`แสดง ${number(rows.length)} ป้ายล่าสุด · โหลดจำนวนรอจัดเก็บทั้งหมดไม่ได้`,true);
+    } else {
+      $('tabBadgeIncoming').textContent=`${number(countResult.count)} รอจัดเก็บ`;
+      status('incomingListStatus',`แสดง ${number(rows.length)} ป้ายล่าสุด · รอจัดเก็บทั้งหมด ${number(countResult.count)} ป้าย`);
+    }
     $('incomingList').innerHTML=rows.length?rows.map(row=>`<article class="incoming-record"><div class="incoming-record-head"><strong>${esc(row.receiving_no)} · ป้าย ${esc(labelSequence(row))}</strong><span class="incoming-record-status" data-stored="${row.status==='stored'}">${row.status==='stored'?'จัดเก็บแล้ว':'รอจัดเก็บ'}</span></div><div class="incoming-record-name">${esc(row.product_code)} · ${esc(row.product_name)}</div><div class="incoming-record-meta"><span>${number(row.quantity)} ${esc(row.unit)}</span><span>รับ ${esc(WmsDates.date(row.received_on))} ${esc(row.received_time||'')}</span><span>${row.status==='stored'?`ตำแหน่ง ${esc(row.zone)}/${esc(row.slot_code)}`:'ยังไม่มีตำแหน่ง'}</span></div><div class="incoming-record-actions">${row.status==='pending'?`<button type="button" data-select-tag="${esc(row.id)}">เลือกจัดเก็บ</button>`:''}<button type="button" data-print-tag="${esc(row.id)}">พิมพ์ป้ายนี้</button>${row.batch_id?`<button type="button" data-print-batch="${esc(row.batch_id)}">พิมพ์ทั้งชุด</button>`:''}</div></article>`).join(''):'ยังไม่มีป้ายรับเข้า';
     $('incomingList')._rows=rows;
     window.PKNotifications?.refresh();
