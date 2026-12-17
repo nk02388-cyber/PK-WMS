@@ -81,7 +81,7 @@ assert.match(ui,/ZONE_SLOTS\[zone\]/,'the location selector must use mapped floo
 assert.match(ui,/selectLocation\(PKBarcode\.locationPayload\(zoneSelect\.value,slotSelect\.value\)\)/,'selected locations must use the same validation as scanned QR locations');
 assert.match(ui,/size:A4 landscape/,'pallet labels must print on landscape A4');
 assert.match(ui,/FM-ST-21 ใบกำกับสินค้าบรรจุภัณฑ์/,'the printout must use the requested document name');
-assert.match(ui,/FM-ST-021Rev\.No\.00 Date\.21\/12\/26/,'the printout must show the requested revision in its footer');
+assert.match(ui,/FM-ST-021 Rev\.No\.00 Date\.21\/12\/26/,'the printout must show the requested revision in its footer');
 assert.match(ui,/showIncomingView\('putaway',true\);selectTag/,'choosing a pending tag should open the putaway view');
 assert.match(ui,/grid-template-columns:repeat\(2,1fr\).*grid-template-rows:repeat\(2,1fr\)/,'labels must print in a 2 by 2 A4 grid');
 console.log('PASS: FM-ST-011/019 exact scans, unique tags, single putaway and location catalog');
