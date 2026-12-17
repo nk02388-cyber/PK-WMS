@@ -83,5 +83,5 @@ assert.match(ui,/size:A4 landscape/,'pallet labels must print on landscape A4');
 assert.match(ui,/FM-ST-21 ใบกำกับสินค้าบรรจุภัณฑ์/,'the printout must use the requested document name');
 assert.match(ui,/FM-ST-021 Rev\.No\.00 Date\.21\/12\/26/,'the printout must show the requested revision in its footer');
 assert.match(ui,/showIncomingView\('putaway',true\);selectTag/,'choosing a pending tag should open the putaway view');
-assert.match(ui,/grid-template-columns:repeat\(2,1fr\).*grid-template-rows:repeat\(2,1fr\)/,'labels must print in a 2 by 2 A4 grid');
+assert.match(ui,/\.tag:nth-child\(1\)\{left:0;top:0\}\.tag:nth-child\(2\)\{right:0;top:0\}\.tag:nth-child\(3\)\{left:0;bottom:0\}\.tag:nth-child\(4\)\{right:0;bottom:0\}/,'four labels must be anchored to the four A4 quadrants');
 console.log('PASS: FM-ST-011/019 exact scans, unique tags, single putaway and location catalog');
