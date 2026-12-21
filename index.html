@@ -451,7 +451,7 @@
   .floorplan-search-msg.fs-error { background: rgba(220,50,50,0.10); color: #b02a2a; }
   .floorplan-search-msg.fs-multi { background: rgba(42,120,214,0.08); color: var(--text-primary); }
   .floorplan-search-msg .fs-jump {
-    display: grid; grid-template-columns: 24px 140px 90px minmax(0, 1fr); align-items: start; gap: 8px;
+    display: grid; grid-template-columns: 24px 140px 90px minmax(0, 1fr) minmax(110px, auto); align-items: start; gap: 8px;
     width: 100%; margin: 0; padding: 9px 10px; border-radius: 7px; text-align: left; white-space: normal;
     border: 1px solid var(--border); background: var(--page-plane); color: var(--text-primary);
     cursor: pointer; font: inherit; font-size: 12px; font-weight: 400; overflow-wrap: anywhere;
@@ -460,6 +460,7 @@
   .fs-fifo-number, .fs-fifo-slot { font-weight: 700; }
   .fs-fifo-date { font-variant-numeric: tabular-nums; }
   .fs-fifo-name { min-width: 0; }
+  .fs-fifo-balance { font-variant-numeric: tabular-nums; font-weight: 700; }
   .fs-fifo-lot { display: block; color: var(--text-secondary); font-size: 11px; margin-top: 2px; }
   .floorplan-search-msg .fs-jump:hover { filter: brightness(0.94); }
   @media (max-width: 700px) {
@@ -470,6 +471,7 @@
     .floorplan-search-suggestion .fs-name { grid-column: 1 / -1; grid-row: 2; }
     .floorplan-search-msg .fs-jump { grid-template-columns: 24px minmax(0, 1fr) auto; }
     .fs-fifo-name { grid-column: 2 / -1; }
+    .fs-fifo-balance { grid-column: 2 / -1; }
   }
 
   /* 21 Aug 2026: multi-device live sync status chip (Supabase) -- see initSupabaseSync() near
@@ -5253,6 +5255,7 @@ function renderSearchMatches(matches, queryLabel, autoJump = true) {
       <span class="fs-fifo-date">${formatMovementDate(m.receiveDate) === '—' ? 'ไม่ระบุวันที่รับเข้า' : 'รับ ' + formatMovementDate(m.receiveDate)}</span>
       <span class="fs-fifo-slot">${escapeHtml(m.slot)}</span>
       <span class="fs-fifo-name">${escapeHtml(m.name || 'ไม่ระบุชื่อสินค้า')}${m.lotNo ? `<span class="fs-fifo-lot">Lot: ${escapeHtml(m.lotNo)}</span>` : ''}</span>
+      <span class="fs-fifo-balance">คงเหลือ ${m.remainingQty == null ? '—' : escapeHtml(Number(m.remainingQty).toLocaleString('en-US', { maximumFractionDigits: 20 }))} · ${escapeHtml(m.unit || 'ไม่ระบุหน่วย')}</span>
     </button>`
   ).join('');
   floorplanSearchMsg.innerHTML = `พบ ${matches.length.toLocaleString('en-US')} รายการ · FIFO: รับก่อนแสดงก่อน · เลือกตำแหน่งเพื่อดูรายละเอียด<div class="fs-fifo-list">${links}</div>`;
@@ -5341,7 +5344,7 @@ function rebuildItemToSlots() {
         const remaining = movementNumber(getRemainingQty(item));
         if (remaining == null || remaining <= 0) return;
         if (!ITEM_TO_SLOTS[item.code]) ITEM_TO_SLOTS[item.code] = [];
-        ITEM_TO_SLOTS[item.code].push({ zone: zoneCode, slot: slotCode, name: item.name, searchName:item.search_name || item.searchName || '', by:item.receivedBy || '', reference:item.receiveReference || '', receiveDate: item.receiveDate || '', lotNo: item.lotNo || '' });
+        ITEM_TO_SLOTS[item.code].push({ zone: zoneCode, slot: slotCode, name: item.name, searchName:item.search_name || item.searchName || '', by:item.receivedBy || '', reference:item.receiveReference || '', receiveDate: item.receiveDate || '', lotNo: item.lotNo || '', remainingQty: remaining, unit: item.unit || '' });
       });
     });
   });
