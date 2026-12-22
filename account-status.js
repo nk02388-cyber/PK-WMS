@@ -11,14 +11,17 @@
   window.getWmsUsername = () => profile?.username || '';
   window.getWmsIsAdmin = () => profile?.role === 'admin';
   const menuButtons = [...document.querySelectorAll('#tabs .tab-btn[data-tab]')];
-  const menuChoices = menuButtons.map(button => ({
+  const configurableButtons = menuButtons.filter(button => !button.hasAttribute('data-menu-access'));
+  const menuChoices = configurableButtons.map(button => ({
     key: button.dataset.tab,
     label: button.querySelector('span:not(.tab-badge)')?.textContent.trim() || button.dataset.tab,
   }));
-  const publicMenuKeys = new Set(menuButtons.filter(button => !button.hasAttribute('data-admin-only')).map(button => button.dataset.tab));
+  const publicMenuKeys = new Set(configurableButtons.filter(button => !button.hasAttribute('data-admin-only')).map(button => button.dataset.tab));
   const allowedMenus = () => profile?.role === 'admin' ? menuChoices.map(item => item.key)
     : Array.isArray(profile?.menu_access) ? profile.menu_access.filter(key => publicMenuKeys.has(key)) : [];
-  window.getWmsCanAccess = key => allowedMenus().includes(key);
+  const accessByTab = new Map(menuButtons.filter(button => button.hasAttribute('data-menu-access'))
+    .map(button => [button.dataset.tab, button.dataset.menuAccess]));
+  window.getWmsCanAccess = key => allowedMenus().includes(accessByTab.get(key) || key);
 
   // Default for new users matches pae's menu permissions verified on 2026-10-08.
   const defaultUserMenus = ['stock', 'incoming', 'floorplan', 'product-history', 'bompk', 'daily-receive', 'daily-issue', 'receipt-plan'];
@@ -40,7 +43,7 @@
   }
   function applyMenuAccess() {
     const allowed = new Set(allowedMenus());
-    for (const button of menuButtons) button.hidden = !allowed.has(button.dataset.tab);
+    for (const button of menuButtons) button.hidden = !allowed.has(accessByTab.get(button.dataset.tab) || button.dataset.tab);
     const active = menuButtons.find(button => button.classList.contains('active'));
     if (active && !active.hidden) return;
     const first = menuButtons.find(button => !button.hidden);

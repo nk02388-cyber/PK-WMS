@@ -1,0 +1,71 @@
+.warehouse-3d {
+  --warehouse-ground: #e3eaf0;
+  --warehouse-grid: #c5d2dd;
+  --warehouse-empty: #8da1b3;
+  --warehouse-unknown: #526a80;
+  --warehouse-green: #42ad71;
+  --warehouse-yellow: #e2ab37;
+  --warehouse-red: #db6462;
+  padding: clamp(12px, 2.2vw, 24px);
+  color: var(--text-primary);
+  background: var(--surface, var(--page-plane));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+[data-theme="dark"] .warehouse-3d {
+  --warehouse-ground: #223443;
+  --warehouse-grid: #344b5e;
+}
+.warehouse-3d-heading, .warehouse-3d-toolbar, .warehouse-3d-camera, .warehouse-3d-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.warehouse-3d-heading { justify-content: space-between; align-items: flex-start; }
+.warehouse-3d-heading h2 { margin: 0; }
+.warehouse-3d-heading p, #warehouse3dHelp { margin: 7px 0 12px; color: var(--text-secondary); font-size: .875rem; }
+.warehouse-3d-toolbar { align-items: end; }
+.warehouse-3d-field { display: grid; gap: 4px; font-size: .875rem; }
+.warehouse-3d-toolbar select { max-width: 100%; }
+.warehouse-3d button, .warehouse-3d select {
+  min-height: 44px;
+  padding: 7px 12px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--page-plane);
+}
+.warehouse-3d button:disabled { opacity: .5; }
+.warehouse-3d-camera { margin-inline-start: auto; }
+.warehouse-3d-legend { margin: 12px 0; font-size: .8125rem; gap: 6px 16px; }
+.warehouse-3d-legend span::before {
+  content: '';
+  display: inline-block;
+  width: .8em;
+  height: .8em;
+  margin-inline-end: .4em;
+  border-radius: 2px;
+  background: var(--swatch);
+}
+.warehouse-3d-legend [data-age="none"] { --swatch: var(--warehouse-empty); }
+.warehouse-3d-legend [data-age="unknown"] { --swatch: var(--warehouse-unknown); }
+.warehouse-3d-legend [data-age="green"] { --swatch: var(--warehouse-green); }
+.warehouse-3d-legend [data-age="yellow"] { --swatch: var(--warehouse-yellow); }
+.warehouse-3d-legend [data-age="red"] { --swatch: var(--warehouse-red); }
+#warehouse3dCanvas {
+  display: block;
+  width: 100%;
+  height: clamp(330px, 62vh, 680px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--page-plane);
+  touch-action: none;
+  cursor: grab;
+}
+#warehouse3dCanvas:active { cursor: grabbing; }
+@media (max-width: 620px) {
+  .warehouse-3d-field { flex: 1 1 40%; min-width: 0; }
+  .warehouse-3d-camera { margin-inline-start: 0; }
+  #warehouse3dCanvas { height: clamp(320px, 48vh, 420px); }
+}
