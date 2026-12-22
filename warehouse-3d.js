@@ -7,6 +7,10 @@
   const slotPicker = byId('warehouse3dSlot');
   const openButton = byId('warehouse3dOpen');
   const status = byId('warehouse3dStatus');
+  const details = byId('warehouse3dDetails');
+  const detailsTitle = byId('warehouse3dDetailsTitle');
+  const detailsItems = byId('warehouse3dItems');
+  const formatQuantity = new Intl.NumberFormat('en-US', { maximumFractionDigits: 20 });
   const rowScale = 1700 / 2200; // Height/width of floorplan-overview.jpg.
   const zones = Object.keys(ZONE_SLOTS).filter(zone => ZONE_SLOTS[zone].length)
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
@@ -23,6 +27,7 @@
   let angle, zoom, panX, panY, drag;
   let frame = 0;
   let hitFaces = [];
+  let previousDetails = '';
   zones.forEach(zone => zonePicker.add(new Option(zone, zone)));
 
   function refresh() {
@@ -77,9 +82,51 @@
     return `rgb(${channels.join(',')})`;
   }
 
+  function renderDetails(zone, code, ready) {
+    details.hidden = !code;
+    if (!code) return;
+    const items = ready ? slotItemsFor(zone, code).map(item => [
+      String(item.code || '').trim() || 'ไม่ระบุ',
+      String(item.lotNo || '').trim() || 'ไม่ระบุ',
+      movementNumber(getRemainingQty(item)),
+      String(item.unit || '').trim() || 'ไม่ระบุ',
+    ]) : [];
+    const key = JSON.stringify([zone, code, ready, items]);
+    if (key === previousDetails) return;
+    previousDetails = key;
+    detailsTitle.textContent = `ตำแหน่ง ${code}`;
+    if (!items.length) {
+      const message = document.createElement('p');
+      message.textContent = ready ? 'ไม่มีรายการสินค้าที่ตำแหน่งนี้' : 'ยังไม่พร้อมแสดงข้อมูลสินค้า';
+      detailsItems.replaceChildren(message);
+      return;
+    }
+    const fieldNames = ['รหัสสินค้า', 'Lot', 'คงเหลือ', 'หน่วยนับ'];
+    const cards = items.map(([product, lot, quantity, unit]) => {
+      const card = document.createElement('div');
+      card.className = 'warehouse-3d-item';
+      const fields = document.createElement('dl');
+      const values = [product, lot, quantity == null ? 'ไม่ทราบ' : formatQuantity.format(quantity), unit];
+      for (const [i, field] of fieldNames.entries()) {
+        const label = document.createElement('dt');
+        const value = document.createElement('dd');
+        label.textContent = field;
+        value.textContent = values[i];
+        fields.append(label, value);
+      }
+      card.append(fields);
+      return card;
+    });
+    detailsItems.replaceChildren(...cards);
+  }
+
   function draw() {
     frame = 0;
     if (pane.hidden) return;
+    const selectedZone = zonePicker.value;
+    const selectedSlot = slotPicker.value;
+    const ready = palletDataReady;
+    renderDetails(selectedZone, selectedSlot, ready);
     if (!context) {
       status.textContent = 'เบราว์เซอร์เปิดภาพ 3D ไม่ได้ · เลือกตำแหน่งจากรายการด้านล่าง';
       return;
@@ -93,14 +140,11 @@
     context.setTransform(pixels, 0, 0, pixels, 0, 0);
     context.clearRect(0, 0, width, height);
 
-    const selectedZone = zonePicker.value;
-    const selectedSlot = slotPicker.value;
     const rows = zonePositions.get(selectedZone) || positions;
-    const ready = palletDataReady;
     const styles = getComputedStyle(canvas);
     const base = styles.getPropertyValue('--warehouse-ground').trim();
     const grid = styles.getPropertyValue('--warehouse-grid').trim();
-    const palette = Object.fromEntries(['empty', 'unknown', 'green', 'yellow', 'red']
+    const palette = Object.fromEntries(['empty', 'unknown', 'green', 'yellow', 'red', 'upright', 'beam', 'wood']
       .map(key => [key, styles.getPropertyValue('--warehouse-' + key).trim()]));
     const { minX, maxX, minY, maxY } = boundsFor(rows, selectedZone ? 1.2 : 2);
     const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
@@ -116,6 +160,24 @@
       width / 2 + panX + projectX(x, y) * scale,
       height / 2 + panY + (depth(x, y) * tilt - z * elevation) * scale,
     ];
+
+    function box(x, y, halfWidth, halfDepth, baseZ, topZ, color, outline) {
+      const footprint = [[x - halfWidth, y - halfDepth], [x + halfWidth, y - halfDepth],
+        [x + halfWidth, y + halfDepth], [x - halfWidth, y + halfDepth]];
+      const bottom = footprint.map(([cx, cy]) => project(cx, cy, baseZ));
+      const top = footprint.map(([cx, cy]) => project(cx, cy, topZ));
+      const faces = [];
+      for (let i = 0; i < 4; i++) {
+        const next = (i + 1) % 4;
+        const [ax, ay] = footprint[i], [bx, by] = footprint[next];
+        if (depth((ax + bx) / 2, (ay + by) / 2) <= depth(x, y)) continue;
+        const face = [top[i], top[next], bottom[next], bottom[i]];
+        polygon(face, shade(color, i % 2 ? 0.7 : 0.84));
+        faces.push(face);
+      }
+      polygon(top, color, outline || shade(color, 0.74), outline ? 2.5 : 0.65);
+      return [...faces, top];
+    }
 
     polygon(corners.map(([x, y]) => project(x, y)), base, grid, 2);
     const gridStep = selectedZone ? 1 : 5;
@@ -140,29 +202,46 @@
     const ordered = [...rows].sort((a, b) => depth(a.x, a.y) - depth(b.x, b.y));
     for (const position of ordered) {
       const { zone, code, x, y, halfWidth, halfDepth } = position;
-      const occupied = ready && isOccupied(zone, code);
+      const occupied = ready && isCapacityUsed(zone, code);
       const age = ready ? slotAgeStatus(zone, code) : 'none';
       if (occupied) occupiedCount++;
       const color = age === 'none' ? (occupied ? palette.unknown : palette.empty) : palette[age];
       const selected = zone === selectedZone && code === selectedSlot;
-      const high = occupied ? 0.54 : 0.12;
-      const footprint = [[x - halfWidth, y - halfDepth], [x + halfWidth, y - halfDepth],
-        [x + halfWidth, y + halfDepth], [x - halfWidth, y + halfDepth]];
-      const bottom = footprint.map(([cx, cy]) => project(cx, cy));
-      const top = footprint.map(([cx, cy]) => project(cx, cy, high));
-      const faces = [];
-      for (let i = 0; i < 4; i++) {
-        const next = (i + 1) % 4;
-        const [ax, ay] = footprint[i], [bx, by] = footprint[next];
-        if (depth((ax + bx) / 2, (ay + by) / 2) <= depth(x, y)) continue;
-        const face = [top[i], top[next], bottom[next], bottom[i]];
-        polygon(face, shade(color, i % 2 ? 0.72 : 0.84));
-        faces.push(face);
+      const detailed = scale >= 25;
+      const shelf = detailed ? 0.29 : 0.13;
+      const high = occupied ? shelf + 0.47 : shelf;
+      let faces = [];
+      if (detailed) {
+        // Stylized bays share the real slot footprint. The drawing has no rack elevation data.
+        const leg = Math.min(0.04, halfWidth / 5, halfDepth / 5);
+        const back = y - halfDepth + leg;
+        const frameTop = shelf + 0.41;
+        for (const dx of [-halfWidth + leg, halfWidth - leg]) {
+          faces.push(...box(x + dx, back, leg, leg, 0, frameTop, palette.upright));
+          faces.push(...box(x + dx, y + halfDepth - leg, leg, leg, 0, shelf, palette.upright));
+        }
+        faces.push(...box(x, back, halfWidth, leg, frameTop - 0.07, frameTop, palette.beam));
+        box(x, y, halfWidth, halfDepth, shelf - 0.1, shelf - 0.025, palette.beam);
       }
-      polygon(top, color, selected ? '#fff' : shade(color, 0.65), selected ? 2.5 : 0.7);
-      hitFaces.push({ position, faces: [...faces, top] });
-      if (selected || (selectedZone && width >= 550 && scale > 48)) {
-        labels.push([code, project(x, y, high + 0.34)]);
+      faces.push(...box(x, y, halfWidth, halfDepth, shelf - 0.025, shelf, palette.empty,
+        selected && !occupied ? '#fff' : null));
+      if (occupied) {
+        if (detailed) {
+          box(x, y, halfWidth * 0.91, halfDepth * 0.91, shelf, shelf + 0.1, palette.wood);
+        }
+        const base = detailed ? shelf + 0.1 : shelf;
+        faces.push(...box(x, y, halfWidth * 0.83, halfDepth * 0.83, base, high, color, selected ? '#fff' : null));
+        if (detailed) {
+          const band = halfWidth * 0.08, edge = halfDepth * 0.83;
+          polygon([[x - band, y - edge], [x + band, y - edge], [x + band, y + edge], [x - band, y + edge]]
+            .map(([cx, cy]) => project(cx, cy, high)), shade(color, 0.79));
+        }
+      }
+      hitFaces.push({ position, faces });
+      if (selected || (selectedZone && width >= 550 && scale > 56)) {
+        const label = [code, project(x, y, high + 0.28)];
+        if (selected) labels.unshift(label);
+        else labels.push(label);
       }
     }
     if (!selectedZone && width > 550) {
@@ -174,10 +253,14 @@
     context.font = 'bold 11px Tahoma, sans-serif';
     context.textAlign = 'center';
     context.textBaseline = 'middle';
+    const labelRects = [];
     for (const [label, [x, y]] of labels) {
       const labelWidth = context.measureText(label).width + 8;
+      const left = x - labelWidth / 2, right = x + labelWidth / 2;
+      if (labelRects.some(rect => Math.abs(y - rect.y) < 15 && left < rect.right + 1 && right > rect.left - 1)) continue;
+      labelRects.push({ left, right, y });
       context.fillStyle = '#162635';
-      context.fillRect(x - labelWidth / 2, y - 7, labelWidth, 14);
+      context.fillRect(left, y - 7, labelWidth, 14);
       context.fillStyle = '#fff';
       context.fillText(label, x, y);
     }
@@ -185,7 +268,7 @@
       ? `${rows.length.toLocaleString('en-US')} ตำแหน่ง · ใช้งาน ${occupiedCount.toLocaleString('en-US')}`
       : `${rows.length.toLocaleString('en-US')} ตำแหน่ง · ยังไม่พร้อมแสดงสถานะสต็อก`;
     const selectedStatus = ready && selectedSlot
-      ? (isOccupied(selectedZone, selectedSlot) ? 'ใช้งาน' : 'ว่าง')
+      ? (isCapacityUsed(selectedZone, selectedSlot) ? 'ใช้งาน' : 'ว่าง')
       : '';
     const description = selectedSlot
       ? `${summary} · เลือก ${selectedSlot}${selectedStatus ? ' (' + selectedStatus + ')' : ''}`
@@ -265,6 +348,9 @@
       slotPicker.value = code;
       openButton.disabled = false;
       refresh();
+    }
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' }));
     }
   });
   canvas.addEventListener('lostpointercapture', () => { drag = null; });

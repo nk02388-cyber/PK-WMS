@@ -72,9 +72,12 @@ async function serveFixture(route) {
       assert.deepEqual(await slot.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean)),
         Array.from({ length: 12 }, (_, i) => `U1-${String(i + 1).padStart(2, '0')}`));
       await page.evaluate(() => {
-        const occupied = isOccupied;
+        SLOT_ITEMS['U-1'] = { 'U1-12': [
+          { code: 'SKU-01', lotNo: 'LOT-A', qty: 2000, remainingQty: 1234.5, unit: 'ชิ้น' },
+          { code: 'SKU-01', lotNo: 'LOT-B', remainingQty: 0, unit: 'ชิ้น' },
+          { code: 'SKU-02' },
+        ] };
         const age = slotAgeStatus;
-        isOccupied = (zoneCode, code) => (zoneCode === 'U-1' && code === 'U1-12') || occupied(zoneCode, code);
         slotAgeStatus = (zoneCode, code) => (zoneCode === 'U-1' && code === 'U1-12') ? 'red' : age(zoneCode, code);
         renderOverviewSlotStatus();
       });
@@ -96,9 +99,20 @@ async function serveFixture(route) {
       if (width === 390) await canvas.tap({ position: point });
       else await canvas.click({ position: point });
       await page.waitForFunction(() => /เลือก U1-12/.test(document.getElementById('warehouse3dStatus').textContent));
+      const details = pane.getByRole('region', { name: 'ตำแหน่ง U1-12' });
+      assert.deepEqual(await details.locator('dd').allTextContents(),
+        ['SKU-01', 'LOT-A', '1,234.5', 'ชิ้น', 'SKU-01', 'LOT-B', '0', 'ชิ้น', 'SKU-02', 'ไม่ระบุ', 'ไม่ทราบ', 'ไม่ระบุ']);
+      await page.evaluate(() => {
+        SLOT_ITEMS['U-1']['U1-12'][0].remainingQty = 999.75;
+        renderOverviewSlotStatus();
+      });
+      await details.getByText('999.75', { exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
-      await pane.screenshot({ path: path.join(outDir, `u1-${width}.png`), style: screenshotStyle });
-      await pane.getByRole('button', { name: 'เปิดรายละเอียดตำแหน่ง' }).click();
+      await pane.screenshot({ path: path.join(outDir, `rack-details-${width}.png`), style: screenshotStyle });
+      await slot.selectOption('U1-01');
+      await pane.getByRole('region', { name: 'ตำแหน่ง U1-01' }).getByText('ไม่มีรายการสินค้าที่ตำแหน่งนี้').waitFor();
+      await slot.selectOption('U1-12');
+      await pane.getByRole('button', { name: 'เปิดตำแหน่งในผัง 2D' }).click();
       assert.match(await page.locator('#floorplanZoomTitle').innerText(), /U-1/);
       assert.equal(await page.evaluate(() => editingSlot.slot), 'U1-12');
       await page.getByRole('button', { name: 'ดูโซนนี้ในคลัง 3D' }).click();
