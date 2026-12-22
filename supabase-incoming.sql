@@ -49,7 +49,8 @@ from (values
   ('S','S-',2,12),
   ('S-1','S1-',2,17),
   ('T','T-',2,19),
-  ('U','U-',2,24)
+  ('U','U-',2,24),
+  ('U-1','U1-',2,12)
 ) as g(zone,prefix,width,last_no)
 cross join lateral generate_series(1,g.last_no) n
 on conflict do nothing;

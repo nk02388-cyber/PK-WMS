@@ -3375,28 +3375,13 @@ new ResizeObserver(scheduleStickyOffsets).observe(document.querySelector('header
 // updates intentionally do not contain zone_map, so retain the original warehouse-to-zone
 // mapping as a floor-plan fallback instead of making the overview appear to have zero zones.
 const FLOOR_ZONE_MAP = {"A":"201","B":"202","D":"202","E":"204","F":"204","G":"202","H":"202","I":"202","J":"202","K":"202","L":"202","M":"202","N":"202","O":"202","P":"202","Q":"202","R":"202","S":"202","T":"202","A-1":"201","B-1":"201","C-1":"201","D-1":"201","E-1":"201","F-1":"201","G-1":"201","H-1":"201","I-1":"201","J-1":"800","K-1":"900","L-1":"900","M-1":"900","N-1":"900","O-1":"200","P-1":"201","Q-1":"201","R-1":"201","S-1":"201","T-1":"201","U-1":"201","V-1":"201","W-1":"201","X-1":"201","Y-1":"201","Z-1":"401","C":""};
-const ZONE_MAP = STOCK.zone_map && Object.keys(STOCK.zone_map).length
+const ZONE_MAP = { ...(STOCK.zone_map && Object.keys(STOCK.zone_map).length
   ? STOCK.zone_map
-  : FLOOR_ZONE_MAP;
-// ZONE_ALIAS: 21 Aug 2026 fix -- Pornchai reported "ไม่พบแถบ ZONE U" (no ZONE U box/strip on the
-// floor-plan image). Root cause: the Excel "ZONE Area" sheet (ZONE_MAP, above) names this
-// อาคารเดิม zone "U-1" -- matching every other อาคารเดิม zone's "-1" suffix (A-1, B-1, ... S-1)
-// -- but the separate CAD drawing extraction ("Layout PK Zone 2nd Floor", ZONE_PINS/ZONE_SLOTS
-// further below) labels the exact same physical zone bare "U" with no suffix. Since
-// pinnedZones/unpinnedZones (below) match ZONE_MAP's codes directly against ZONE_PINS, "U-1"
-// never matched anything and silently fell into the plain-text fallback list instead of
-// rendering as a proper rectangle on the image -- and even there, ZONE_SLOTS lookups for "U-1"
-// would have come back empty (0 slots), since ZONE_SLOTS also only has a "U" key. Renaming the
-// ZONE_MAP key here (once, at the source) makes every downstream consumer -- pins, the zoom
-// viewer, slot storage (PALLET_STATUS/SLOT_ITEMS), search, AREA_BUILDINGS' capacity table --
-// consistently use "U", the same code the CAD-derived geometry already uses.
-const ZONE_ALIAS = { 'U-1': 'U' };
-Object.keys(ZONE_ALIAS).forEach(rawCode => {
-  if (ZONE_MAP[rawCode] !== undefined && ZONE_MAP[ZONE_ALIAS[rawCode]] === undefined) {
-    ZONE_MAP[ZONE_ALIAS[rawCode]] = ZONE_MAP[rawCode];
-    delete ZONE_MAP[rawCode];
-  }
-});
+  : FLOOR_ZONE_MAP) };
+// Older stock snapshots call the original CAD zone U by the name U-1.
+// Reserve U-1 for the new rack beside L-1 and retain the original zone's mapping under U.
+ZONE_MAP.U ??= ZONE_MAP['U-1'] ?? FLOOR_ZONE_MAP['U-1'];
+ZONE_MAP['U-1'] = FLOOR_ZONE_MAP['U-1'];
 // Note: a BLUE_STATUS_ZONES set (warehouse-204 zones rendered blue instead of green when
 // occupied) used to live here -- retired 20 Aug 2026 when slot coloring switched from a plain
 // occupied/empty flag to the age-based scheme (see slotAgeStatus() near isOccupied()/
@@ -3656,6 +3641,18 @@ ZONE_SLOTS['M-1'].push(
   {code:'M1-25', leftPct:m1Left, topPct:m1OriginalSlots.find(slot => slot.code === 'M1-19').topPct},
   {code:'M1-26', leftPct:m1Left, topPct:m1OriginalSlots.find(slot => slot.code === 'M1-21').topPct},
 );
+
+// New rack in the empty bay immediately to the right of L-1, numbered row by row.
+const u1Columns = [45.60, 46.33, 47.06];
+const u1Rows = [49.547, 50.645, 51.743, 52.822];
+ZONE_SLOTS['U-1'] = u1Rows.flatMap((topPct, row) =>
+  u1Columns.map((leftPct, column) => ({
+    code: `U1-${String(row * u1Columns.length + column + 1).padStart(2, '0')}`,
+    leftPct,
+    topPct,
+  }))
+);
+ZONE_PINS['U-1'] = { leftPct: u1Columns[1], topPct: (u1Rows[1] + u1Rows[2]) / 2 };
 
 const UPDATED_PALLET_ZONES = Object.keys(ZONE_SLOTS).filter(zone=>JSON.stringify(ZONE_SLOTS[zone])!==originalPalletLayouts.get(zone));
 const pinnedZones = zoneEntries.filter(([z]) => ZONE_PINS[z]);
@@ -4570,8 +4567,8 @@ const AREA_BUILDINGS = [
     // "J" in Pornchai's list read literally would collide with "J" in อาคารใหม่ (a zone can't be
     // in two buildings) and push the total to 548, nowhere near his stated 503 -- confirmed with
     // him this means "J-1" (matching every other "-1"-suffixed zone in this list).
-    zones: ['A-1','B-1','C-1','D-1','E-1','F-1','G-1','H-1','I-1','J-1','K-1','L-1','M-1','N-1','O-1','P-1','Q-1','R-1','S-1','T-1','U'],
-    palletNo: 537, // Original 503 + 20 in T-1 + net 6 in U + net 2 in M1 + 6 in O1.
+    zones: ['A-1','B-1','C-1','D-1','E-1','F-1','G-1','H-1','I-1','J-1','K-1','L-1','M-1','N-1','O-1','P-1','Q-1','R-1','S-1','T-1','U','U-1'],
+    palletNo: 549, // Previous capacity of 537 plus 12 locations in U-1.
   },
   {
     key: 'new',

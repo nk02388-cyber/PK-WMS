@@ -5,6 +5,16 @@ const snippet=html.slice(html.indexOf('const COMPACT_PALLET_ZONES ='),html.index
 test('compact layouts preserve pallet identities and only resize the intended zones',()=>{
  const changed=structuredClone(original),pins={};
  vm.runInNewContext(snippet,{ZONE_SLOTS:changed,ZONE_PINS:pins});
+ const newZone = changed['U-1'];
+ assert.deepEqual(Array.from(newZone, slot => slot.code),
+   Array.from({length: 12}, (_, index) => `U1-${String(index + 1).padStart(2, '0')}`));
+ const rowPositions = new Set(newZone.map(slot => slot.topPct));
+ assert.equal(rowPositions.size, 4);
+ for (const topPct of rowPositions) {
+   assert.equal(newZone.filter(slot => slot.topPct === topPct).length, 3);
+ }
+ assert.ok(Math.min(...newZone.map(slot => slot.leftPct)) > Math.max(...changed['L-1'].map(slot => slot.leftPct)));
+ assert.ok(pins['U-1']);
  const height=vm.runInNewContext('('+html.match(/function palletSlotHeight\([^]*?\n\}/)[0]+')',{ZONE_SLOTS:changed,COMPACT_PALLET_COLUMNS:new Set(['O-1','P-1']),PALLET_COLUMN_SCALE_Y:.87});
  for(const slot of changed.U)assert.equal(height('U',slot.code)<.95,['U-26','U-27','U-28','U-29'].includes(slot.code));
  assert.ok(height('U','U-26')<changed.U.find(s=>s.code==='U-28').topPct-changed.U.find(s=>s.code==='U-26').topPct);
@@ -75,7 +85,7 @@ test('compact layouts preserve pallet identities and only resize the intended zo
     assert.equal(find(code).topPct,find(neighbor).topPct);
    }
    for(const a of changed[zone])for(const b of changed[zone])if(a!==b)assert.ok(Math.abs(a.leftPct-b.leftPct)>=.65 || Math.abs(a.topPct-b.topPct)>=.95,'M1 cells must not overlap');
-   assert.match(html,/palletNo: 537,/);
+   assert.match(html,/palletNo: 549,/);
    continue;
   }
   if(zone==='S-1'){
