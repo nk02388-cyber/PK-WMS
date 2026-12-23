@@ -102,6 +102,22 @@ async function serveFixture(route) {
       const details = pane.getByRole('region', { name: 'ตำแหน่ง U1-12' });
       assert.deepEqual(await details.locator('dd').allTextContents(),
         ['SKU-01', 'LOT-A', '1,234.5', 'ชิ้น', 'SKU-01', 'LOT-B', '0', 'ชิ้น', 'SKU-02', 'ไม่ระบุ', 'ไม่ทราบ', 'ไม่ระบุ']);
+      const editor = pane.locator('#floorplanSlotEdit');
+      await editor.waitFor({ state: 'visible' });
+      assert.equal(await page.locator('#floorplanZoomModal').isVisible(), false);
+      assert.match(await editor.innerText(), /STOCK CARD/);
+      assert.match(await editor.innerText(), /SKU-01/);
+      await page.evaluate(() => { supabaseClient = {}; }); // Local fixture only; no persistence requests.
+      await editor.locator('.fse-item-withdraw-btn').first().click();
+      await editor.locator('.fse-withdraw-form').waitFor({ state: 'visible' });
+      assert.equal(await pane.isVisible(), true, 'Operations remain in 3D');
+      await editor.locator('#fseMoveToggle').click();
+      await editor.locator('#fseMoveForm').waitFor({ state: 'visible' });
+      await editor.locator('#fseMoveCancel').click();
+      await editor.locator('#fseCloseBtn').click();
+      await slot.selectOption('U1-01');
+      await slot.selectOption('U1-12');
+      await editor.waitFor({ state: 'visible' });
       await page.evaluate(() => {
         SLOT_ITEMS['U-1']['U1-12'][0].remainingQty = 999.75;
         renderOverviewSlotStatus();
@@ -109,10 +125,13 @@ async function serveFixture(route) {
       await details.getByText('999.75', { exact: true }).waitFor();
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
       await pane.screenshot({ path: path.join(outDir, `rack-details-${width}.png`), style: screenshotStyle });
+      await slot.selectOption('');
+      await editor.waitFor({ state: 'hidden' });
       await slot.selectOption('U1-01');
       await pane.getByRole('region', { name: 'ตำแหน่ง U1-01' }).getByText('ไม่มีรายการสินค้าที่ตำแหน่งนี้').waitFor();
       await slot.selectOption('U1-12');
       await pane.getByRole('button', { name: 'เปิดตำแหน่งในผัง 2D' }).click();
+      assert.equal(await page.locator('#warehouse3dEditor #floorplanSlotEdit').count(), 0);
       assert.match(await page.locator('#floorplanZoomTitle').innerText(), /U-1/);
       assert.equal(await page.evaluate(() => editingSlot.slot), 'U1-12');
       await page.getByRole('button', { name: 'ดูโซนนี้ในคลัง 3D' }).click();

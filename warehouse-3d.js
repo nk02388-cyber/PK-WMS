@@ -10,6 +10,17 @@
   const details = byId('warehouse3dDetails');
   const detailsTitle = byId('warehouse3dDetailsTitle');
   const detailsItems = byId('warehouse3dItems');
+  const editorHome = document.createComment('Shared pallet editor home');
+  slotEditPanel.before(editorHome);
+  const editorHost = document.createElement('div');
+  editorHost.id = 'warehouse3dEditor';
+  pane.querySelector('.warehouse-3d-scene').after(editorHost);
+
+  function mountEditor(in3D) {
+    if (in3D) editorHost.append(slotEditPanel);
+    else editorHome.after(slotEditPanel);
+  }
+
   const formatQuantity = new Intl.NumberFormat('en-US', { maximumFractionDigits: 20 });
   const rowScale = 1700 / 2200; // Height/width of floorplan-overview.jpg.
   const zones = Object.keys(ZONE_SLOTS).filter(zone => ZONE_SLOTS[zone].length)
@@ -43,6 +54,8 @@
   }
 
   function chooseZone(zone, code = '') {
+    if (editorHost.contains(slotEditPanel)) closeSlotEdit();
+    previousDetails = '';
     zonePicker.value = zone;
     slotPicker.replaceChildren(new Option(zone ? 'เลือกตำแหน่ง' : 'เลือกโซนก่อน', ''));
     for (const position of zonePositions.get(zone) || []) {
@@ -84,7 +97,11 @@
 
   function renderDetails(zone, code, ready) {
     details.hidden = !code;
-    if (!code) return;
+    if (!code || !ready || !window.getWmsCanAccess?.('floorplan')) {
+      if (editorHost.contains(slotEditPanel)) closeSlotEdit();
+      previousDetails = '';
+      if (!code) return;
+    }
     const items = ready ? slotItemsFor(zone, code).map(item => [
       String(item.code || '').trim() || 'ไม่ระบุ',
       String(item.lotNo || '').trim() || 'ไม่ระบุ',
@@ -94,6 +111,11 @@
     const key = JSON.stringify([zone, code, ready, items]);
     if (key === previousDetails) return;
     previousDetails = key;
+    if (ready && window.getWmsCanAccess?.('floorplan') && !palletWriteBusy) {
+      mountEditor(true);
+      if (editingSlot?.zone !== zone || editingSlot?.slot !== code) openSlotEdit(zone, code);
+      else renderSlotEdit();
+    }
     detailsTitle.textContent = `ตำแหน่ง ${code}`;
     if (!items.length) {
       const message = document.createElement('p');
@@ -292,6 +314,7 @@
 
   zonePicker.addEventListener('change', () => chooseZone(zonePicker.value));
   slotPicker.addEventListener('change', () => {
+    previousDetails = '';
     openButton.disabled = !slotPicker.value;
     refresh();
   });
@@ -342,6 +365,7 @@
     const y = event.clientY - rect.top - canvas.clientTop;
     const hit = hitFaces.findLast(({ faces }) => faces.some(face => contains(face, x, y)));
     if (!hit) return;
+    previousDetails = '';
     const { zone, code } = hit.position;
     if (zone !== zonePicker.value) chooseZone(zone, code);
     else {
@@ -357,5 +381,13 @@
   new ResizeObserver(refresh).observe(canvas);
   new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   resetCamera();
-  window.PKWarehouse3D = { refresh };
+  new MutationObserver(() => {
+    if (pane.hidden && editorHost.contains(slotEditPanel)) {
+      closeSlotEdit();
+      mountEditor(false);
+      previousDetails = '';
+    }
+    refresh();
+  }).observe(pane, { attributes: true, attributeFilter: ['hidden'] });
+  window.PKWarehouse3D = { refresh, mountEditor };
 })();

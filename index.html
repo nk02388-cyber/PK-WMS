@@ -5076,6 +5076,7 @@ function computeZoomFit(zoneCode, rotation = 0) {
 }
 
 function openZoomModal(zoneCode) {
+  window.PKWarehouse3D?.mountEditor(false);
   window.PKBulkRemove?.reset();
   currentZoomZone = zoneCode;
   zoomTitle.textContent = 'โซน ' + zoneCode;
@@ -5112,6 +5113,7 @@ function closeZoomModal() {
 // the modal has actually laid out) but centers tighter on the single slot and adds a temporary
 // pulsing highlight so the target is unmistakable among dozens of same-colored neighbors.
 function jumpToSlot(zoneCode, slotCode) {
+  window.PKWarehouse3D?.mountEditor(false);
   window.PKBulkRemove?.reset();
   currentZoomZone = zoneCode;
   zoomTitle.textContent = 'โซน ' + zoneCode;
