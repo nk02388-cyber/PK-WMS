@@ -129,6 +129,19 @@ async function serveFixture(route) {
         renderOverviewSlotStatus();
       });
       await page.waitForFunction(() => /ใช้งาน 1/.test(document.getElementById('warehouse3dStatus').textContent));
+      if (width === 1440) {
+        const setCategory = async category => {
+          await page.evaluate(value => {
+            STOCK.items = [{ code: 'SKU-01', cat: value }, { code: 'SKU-02', cat: value }];
+            renderOverviewSlotStatus();
+          }, category);
+          return image();
+        };
+        const bottleIcon = await setCategory('ขวด');
+        const cartonIcon = await setCategory('กล่องลูกฟูก');
+        assert.notEqual(bottleIcon, cartonIcon, 'Pallet icon follows packaging category');
+        await setCategory('ขวด');
+      }
       const point = await canvas.evaluate(element => {
         const { width, height } = element;
         const { data } = element.getContext('2d').getImageData(0, 0, width, height);

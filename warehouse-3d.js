@@ -22,6 +22,96 @@
   }
 
   const formatQuantity = new Intl.NumberFormat('en-US', { maximumFractionDigits: 20 });
+  let categorySource = null;
+  let categoryByCode = new Map();
+
+  function stockCategoryFor(code) {
+    if (categorySource !== STOCK?.items) {
+      categorySource = STOCK?.items;
+      categoryByCode = new Map((categorySource || []).filter(item => item.code && item.cat)
+        .map(item => [String(item.code).trim().toUpperCase(), String(item.cat)]));
+    }
+    return categoryByCode.get(code);
+  }
+
+  function packageTypeFor(item) {
+    const category = String(item.cat || item.category ||
+      stockCategoryFor(String(item.code || '').trim().toUpperCase()) || '').toLowerCase();
+    const name = String(item.name || '').trim().toLowerCase();
+    const value = category || name;
+    if (/ฟิล์ม|shrink|pvc|pof|ม้วน|เทป/.test(value)) return 'roll';
+    if (/สติกเกอร์|ฉลาก|label|ป้าย|แผ่นพับ/.test(value)) return 'label';
+    if (/ฝา|ปั๊ม|หัวสเปรย์|cap|pump/.test(value)) return 'cap';
+    if (/หลอด|tube/.test(value)) return 'tube';
+    if (/ถุง|ซอง|pouch|bag/.test(value)) return 'pouch';
+    if (/กระปุก|jar/.test(value)) return 'jar';
+    if (/ขวด|แกลลอน|bottle/.test(value)) return 'bottle';
+    if (/ถาด|tray/.test(value)) return 'tray';
+    return 'carton';
+  }
+
+  function slotPackageType(zone, code) {
+    const items = slotItemsFor(zone, code).filter(item => {
+      const quantity = getRemainingQty(item);
+      return quantity == null || Number(quantity) > 0;
+    });
+    const types = new Set(items.map(packageTypeFor));
+    return types.size > 1 ? 'mixed' : types.values().next().value || 'carton';
+  }
+
+  function drawPackageIcon(type, x, y, radius) {
+    context.save();
+    context.translate(x, y);
+    context.fillStyle = 'rgba(255,255,255,.94)';
+    context.beginPath();
+    context.arc(0, 0, radius, 0, Math.PI * 2);
+    context.fill();
+    context.scale(radius / 9, radius / 9);
+    context.strokeStyle = '#243443';
+    context.lineWidth = 1.45;
+    context.lineCap = 'round';
+    context.lineJoin = 'round';
+    context.beginPath();
+    if (type === 'bottle') {
+      context.moveTo(-2, -6); context.lineTo(2, -6); context.lineTo(2, -3);
+      context.lineTo(4, -1); context.lineTo(4, 6); context.lineTo(-4, 6);
+      context.lineTo(-4, -1); context.lineTo(-2, -3); context.closePath();
+    } else if (type === 'cap') {
+      context.ellipse(0, -3, 5, 2, 0, 0, Math.PI * 2);
+      context.moveTo(-5, -3); context.lineTo(-5, 4); context.quadraticCurveTo(0, 7, 5, 4);
+      context.lineTo(5, -3);
+    } else if (type === 'roll') {
+      context.ellipse(-1, 0, 5, 6, 0, 0, Math.PI * 2);
+      context.moveTo(4, -6); context.lineTo(6, -5); context.lineTo(6, 5);
+      context.lineTo(4, 6); context.moveTo(-1, -2); context.arc(-1, 0, 2, -Math.PI / 2, Math.PI * 1.5);
+    } else if (type === 'pouch') {
+      context.moveTo(-5, -6); context.lineTo(5, -6); context.lineTo(4, 6);
+      context.lineTo(-4, 6); context.closePath();
+      context.moveTo(-4, -3); context.lineTo(4, -3);
+    } else if (type === 'tube') {
+      context.moveTo(-5, -6); context.lineTo(5, -6); context.lineTo(3, 3);
+      context.lineTo(-3, 3); context.closePath();
+      context.moveTo(-3, 4); context.lineTo(3, 4); context.lineTo(3, 6);
+      context.lineTo(-3, 6); context.closePath();
+    } else if (type === 'label') {
+      context.rect(-5, -6, 10, 12); context.moveTo(-2, -2); context.lineTo(3, -2);
+      context.moveTo(-2, 1); context.lineTo(3, 1);
+    } else if (type === 'jar') {
+      context.rect(-5, -5, 10, 2); context.rect(-4, -3, 8, 9);
+    } else if (type === 'tray') {
+      context.moveTo(-6, -2); context.lineTo(6, -2); context.lineTo(4, 5);
+      context.lineTo(-4, 5); context.closePath();
+    } else if (type === 'mixed') {
+      context.rect(-5, -5, 4, 4); context.rect(1, -5, 4, 4);
+      context.rect(-5, 1, 4, 4); context.rect(1, 1, 4, 4);
+    } else {
+      context.rect(-5, -4, 10, 9); context.moveTo(-5, -4);
+      context.lineTo(0, -6); context.lineTo(5, -4);
+      context.moveTo(0, -6); context.lineTo(0, 5);
+    }
+    context.stroke();
+    context.restore();
+  }
   const rowScale = 1700 / 2200; // Height/width of floorplan-overview.jpg.
   const zones = Object.keys(ZONE_SLOTS).filter(zone => ZONE_SLOTS[zone].length)
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
@@ -262,6 +352,10 @@
           const band = halfWidth * 0.08, edge = halfDepth * 0.83;
           polygon([[x - band, y - edge], [x + band, y - edge], [x + band, y + edge], [x - band, y + edge]]
             .map(([cx, cy]) => project(cx, cy, high)), shade(color, 0.79));
+        }
+        if (detailed && scale >= 37) {
+          const [iconX, iconY] = project(x, y, high + 0.015);
+          drawPackageIcon(slotPackageType(zone, code), iconX, iconY, Math.min(9, scale * 0.12));
         }
       } else if (selected) {
         faces.push(...box(x, y, halfWidth * 0.91, halfDepth * 0.91,
