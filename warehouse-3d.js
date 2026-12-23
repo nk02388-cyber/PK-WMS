@@ -173,7 +173,7 @@
     const styles = getComputedStyle(canvas);
     const base = styles.getPropertyValue('--warehouse-ground').trim();
     const grid = styles.getPropertyValue('--warehouse-grid').trim();
-    const palette = Object.fromEntries(['empty', 'unknown', 'green', 'yellow', 'red', 'upright', 'beam', 'wood']
+    const palette = Object.fromEntries(['empty', 'unknown', 'green', 'yellow', 'red', 'wood']
       .map(key => [key, styles.getPropertyValue('--warehouse-' + key).trim()]));
     const { minX, maxX, minY, maxY } = boundsFor(rows, selectedZone ? 1.2 : 2);
     const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
@@ -237,34 +237,35 @@
       const color = age === 'none' ? (occupied ? palette.unknown : palette.empty) : palette[age];
       const selected = zone === selectedZone && code === selectedSlot;
       const detailed = scale >= 25;
-      const shelf = detailed ? 0.29 : 0.13;
-      const high = occupied ? shelf + 0.47 : shelf;
+      const palletTop = detailed ? 0.22 : 0.13;
+      const high = occupied ? palletTop + 0.47 : palletTop;
       let faces = [];
       if (detailed) {
-        // Stylized bays share the real slot footprint. The drawing has no rack elevation data.
-        const leg = Math.min(0.04, halfWidth / 5, halfDepth / 5);
-        const back = y - halfDepth + leg;
-        const frameTop = shelf + 0.41;
-        for (const dx of [-halfWidth + leg, halfWidth - leg]) {
-          faces.push(...box(x + dx, back, leg, leg, 0, frameTop, palette.upright));
-          faces.push(...box(x + dx, y + halfDepth - leg, leg, leg, 0, shelf, palette.upright));
+        // A low wooden pallet: three runners support a deck of separated boards.
+        for (const dy of [-0.68, 0, 0.68]) {
+          faces.push(...box(x, y + dy * halfDepth, halfWidth * 0.88,
+            halfDepth * 0.13, 0.02, 0.1, palette.wood));
         }
-        faces.push(...box(x, back, halfWidth, leg, frameTop - 0.07, frameTop, palette.beam));
-        box(x, y, halfWidth, halfDepth, shelf - 0.1, shelf - 0.025, palette.beam);
+        faces.push(...box(x, y, halfWidth * 0.96, halfDepth * 0.96,
+          0.1, 0.16, palette.wood));
+        for (const dx of [-0.68, 0, 0.68]) {
+          faces.push(...box(x + dx * halfWidth, y, halfWidth * 0.27,
+            halfDepth * 0.94, 0.16, palletTop, palette.wood));
+        }
+      } else {
+        faces.push(...box(x, y, halfWidth, halfDepth, 0.04, palletTop, palette.wood));
       }
-      faces.push(...box(x, y, halfWidth, halfDepth, shelf - 0.025, shelf, palette.empty,
-        selected && !occupied ? '#fff' : null));
       if (occupied) {
-        if (detailed) {
-          box(x, y, halfWidth * 0.91, halfDepth * 0.91, shelf, shelf + 0.1, palette.wood);
-        }
-        const base = detailed ? shelf + 0.1 : shelf;
-        faces.push(...box(x, y, halfWidth * 0.83, halfDepth * 0.83, base, high, color, selected ? '#fff' : null));
+        faces.push(...box(x, y, halfWidth * 0.83, halfDepth * 0.83,
+          palletTop, high, color, selected ? '#fff' : null));
         if (detailed) {
           const band = halfWidth * 0.08, edge = halfDepth * 0.83;
           polygon([[x - band, y - edge], [x + band, y - edge], [x + band, y + edge], [x - band, y + edge]]
             .map(([cx, cy]) => project(cx, cy, high)), shade(color, 0.79));
         }
+      } else if (selected) {
+        faces.push(...box(x, y, halfWidth * 0.91, halfDepth * 0.91,
+          palletTop, palletTop + 0.015, palette.empty, '#fff'));
       }
       hitFaces.push({ position, faces });
       if (selected || (selectedZone && width >= 550)) {
