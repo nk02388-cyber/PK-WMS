@@ -267,7 +267,7 @@
         }
       }
       hitFaces.push({ position, faces });
-      if (selected || (selectedZone && width >= 550 && scale > 56)) {
+      if (selected || (selectedZone && width >= 550)) {
         const label = [code, project(x, y, high + 0.28)];
         if (selected) labels.unshift(label);
         else labels.push(label);
@@ -285,13 +285,41 @@
     const labelRects = [];
     for (const [label, [x, y]] of labels) {
       const labelWidth = context.measureText(label).width + 8;
+      // Stagger dense rows instead of dropping pallet numbers when labels overlap.
+      const labelHeight = 14;
+      let labelY = y;
+      if (selectedZone && width >= 550) {
+        for (let tier = 0; tier < 8; tier++) {
+          const candidateY = y - tier * (labelHeight + 2);
+          const overlaps = labelRects.some(rect =>
+            Math.abs(candidateY - rect.y) < labelHeight + 2
+            && x - labelWidth / 2 < rect.right + 2
+            && x + labelWidth / 2 > rect.left - 2);
+          if (!overlaps) {
+            labelY = candidateY;
+            break;
+          }
+        }
+      } else if (labelRects.some(rect =>
+        Math.abs(y - rect.y) < labelHeight + 2
+        && x - labelWidth / 2 < rect.right + 2
+        && x + labelWidth / 2 > rect.left - 2)) {
+        continue;
+      }
       const left = x - labelWidth / 2, right = x + labelWidth / 2;
-      if (labelRects.some(rect => Math.abs(y - rect.y) < 15 && left < rect.right + 1 && right > rect.left - 1)) continue;
-      labelRects.push({ left, right, y });
+      labelRects.push({ left, right, y: labelY });
+      if (labelY !== y) {
+        context.strokeStyle = '#162635';
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(x, labelY + labelHeight / 2);
+        context.stroke();
+      }
       context.fillStyle = '#162635';
-      context.fillRect(left, y - 7, labelWidth, 14);
+      context.fillRect(left, labelY - labelHeight / 2, labelWidth, labelHeight);
       context.fillStyle = '#fff';
-      context.fillText(label, x, y);
+      context.fillText(label, x, labelY);
     }
     const summary = ready
       ? `${rows.length.toLocaleString('en-US')} ตำแหน่ง · ใช้งาน ${occupiedCount.toLocaleString('en-US')}`

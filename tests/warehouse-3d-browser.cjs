@@ -91,6 +91,29 @@ async function serveFixture(route) {
         await session.detach();
       }
       await pane.screenshot({ path: path.join(outDir, `overview-${width}.png`), style: screenshotStyle });
+      if (width === 1440) {
+        const labelsFor = async targetZone => {
+          await page.evaluate(() => {
+            window.__threeDLabels = [];
+            const original = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (label, ...args) {
+              window.__threeDLabels.push(String(label));
+              return original.call(this, label, ...args);
+            };
+          });
+          await zone.selectOption(targetZone);
+          await image();
+          return page.evaluate(() => window.__threeDLabels);
+        };
+        for (const targetZone of ['B', 'C-1']) {
+          const drawn = await labelsFor(targetZone);
+          await canvas.screenshot({ path: path.join(outDir, `labels-${targetZone}-${width}.png`) });
+          const expected = await slot.locator('option').evaluateAll(options =>
+            options.map(option => option.value).filter(Boolean));
+          assert.deepEqual(new Set(drawn.filter(label => expected.includes(label))), new Set(expected),
+            `Every pallet number in ${targetZone} is drawn`);
+        }
+      }
       await zone.selectOption('U-1');
       await page.waitForFunction(() => /^12 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
       assert.deepEqual(await slot.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean)),
