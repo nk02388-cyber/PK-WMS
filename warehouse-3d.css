@@ -66,7 +66,7 @@
   touch-action: none;
   cursor: grab;
 }
-#warehouse3dCanvas:active { cursor: grabbing; }
+#warehouse3dCanvas:active, #warehouse3dCanvas.warehouse-3d-dragging { cursor: grabbing; }
 .warehouse-3d-scene {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -96,6 +96,7 @@
   gap: 8px;
   margin: 0;
 }
+.warehouse-3d-item-name { grid-column: 1 / -1; }
 .warehouse-3d-item dt { color: var(--text-secondary); font-size: .8125rem; }
 .warehouse-3d-item dd { margin: 2px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (min-width: 1024px) {

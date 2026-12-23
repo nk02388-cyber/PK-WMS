@@ -35,7 +35,8 @@
   })));
   const zonePositions = new Map(zones.map(zone => [zone, positions.filter(position => position.zone === zone)]));
 
-  let angle, zoom, panX, panY, drag;
+  let angle, zoom, panX, panY;
+  const zoomLimits = { min: 0.6, max: 5 };
   let frame = 0;
   let hitFaces = [];
   let previousDetails = '';
@@ -46,6 +47,7 @@
   }
 
   function resetCamera() {
+    gestures.clear();
     angle = Math.PI / 6;
     zoom = 1;
     panX = 0;
@@ -104,6 +106,7 @@
     }
     const items = ready ? slotItemsFor(zone, code).map(item => [
       String(item.code || '').trim() || 'ไม่ระบุ',
+      String(item.name || '').trim() || 'ไม่ระบุ',
       String(item.lotNo || '').trim() || 'ไม่ระบุ',
       movementNumber(getRemainingQty(item)),
       String(item.unit || '').trim() || 'ไม่ระบุ',
@@ -123,17 +126,21 @@
       detailsItems.replaceChildren(message);
       return;
     }
-    const fieldNames = ['รหัสสินค้า', 'Lot', 'คงเหลือ', 'หน่วยนับ'];
-    const cards = items.map(([product, lot, quantity, unit]) => {
+    const fieldNames = ['รหัสสินค้า', 'ชื่อสินค้า', 'Lot', 'คงเหลือ', 'หน่วยนับ'];
+    const cards = items.map(([product, name, lot, quantity, unit]) => {
       const card = document.createElement('div');
       card.className = 'warehouse-3d-item';
       const fields = document.createElement('dl');
-      const values = [product, lot, quantity == null ? 'ไม่ทราบ' : formatQuantity.format(quantity), unit];
+      const values = [product, name, lot, quantity == null ? 'ไม่ทราบ' : formatQuantity.format(quantity), unit];
       for (const [i, field] of fieldNames.entries()) {
         const label = document.createElement('dt');
         const value = document.createElement('dd');
         label.textContent = field;
         value.textContent = values[i];
+        if (field === 'ชื่อสินค้า') {
+          label.className = 'warehouse-3d-item-name';
+          value.className = 'warehouse-3d-item-name';
+        }
         fields.append(label, value);
       }
       card.append(fields);
@@ -307,9 +314,18 @@
     return inside;
   }
 
-  function updateZoom(multiplier) {
-    zoom = Math.min(5, Math.max(0.6, zoom * multiplier));
+  function setView(scale, x, y) {
+    zoom = scale;
+    panX = x;
+    panY = y;
     refresh();
+  }
+
+  function updateZoom(multiplier, x = 0, y = 0) {
+    const next = Math.min(zoomLimits.max, Math.max(zoomLimits.min, zoom * multiplier));
+    if (next === zoom) return;
+    const ratio = next / zoom;
+    setView(next, x - (x - panX) * ratio, y - (y - panY) * ratio);
   }
 
   zonePicker.addEventListener('change', () => chooseZone(zonePicker.value));
@@ -341,25 +357,22 @@
   byId('warehouse3dMinus').addEventListener('click', () => updateZoom(0.8));
   byId('warehouse3dReset').addEventListener('click', resetCamera);
 
-  canvas.addEventListener('pointerdown', event => {
-    if (!event.isPrimary || event.button !== 0) return;
-    canvas.setPointerCapture(event.pointerId);
-    drag = { x: event.clientX, y: event.clientY, panX, panY, moved: false };
-  });
-  canvas.addEventListener('pointermove', event => {
-    if (!drag || !event.isPrimary) return;
-    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
-    drag.moved = true;
-    panX = drag.panX + dx;
-    panY = drag.panY + dy;
-    refresh();
-  });
-  canvas.addEventListener('pointerup', event => {
-    if (!drag || !event.isPrimary) return;
-    const wasDrag = drag.moved;
-    drag = null;
-    if (wasDrag) return;
+  canvas.addEventListener('wheel', event => {
+    if (!event.deltaY) return;
+    event.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const deltaUnit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? rect.height : 1;
+    const exponent = Math.max(-1, Math.min(1, -event.deltaY * deltaUnit * 0.002));
+    updateZoom(Math.exp(exponent),
+      event.clientX - rect.left - rect.width / 2,
+      event.clientY - rect.top - rect.height / 2);
+  }, { passive: false });
+  // Safari also emits gesture events for pinch, which must stay inside the map.
+  for (const type of ['gesturestart', 'gesturechange']) {
+    canvas.addEventListener(type, event => event.preventDefault(), { passive: false });
+  }
+
+  function selectPalletAt(event) {
     const rect = canvas.getBoundingClientRect();
     const x = event.clientX - rect.left - canvas.clientLeft;
     const y = event.clientY - rect.top - canvas.clientTop;
@@ -376,12 +389,22 @@
     if (window.matchMedia('(max-width: 1023px)').matches) {
       requestAnimationFrame(() => details.scrollIntoView({ block: 'nearest' }));
     }
+  }
+
+  const gestures = bindMapGestures(canvas, {
+    read: () => ({ scale: zoom, panX, panY }),
+    write: setView,
+    limits: () => zoomLimits,
+    centered: true,
+    target: '#warehouse3dCanvas',
+    dragClass: 'warehouse-3d-dragging',
+    tap: (_, event) => selectPalletAt(event),
   });
-  canvas.addEventListener('lostpointercapture', () => { drag = null; });
   new ResizeObserver(refresh).observe(canvas);
   new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   resetCamera();
   new MutationObserver(() => {
+    if (pane.hidden) gestures.clear();
     if (pane.hidden && editorHost.contains(slotEditPanel)) {
       closeSlotEdit();
       mountEditor(false);

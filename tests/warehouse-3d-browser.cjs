@@ -66,6 +66,30 @@ async function serveFixture(route) {
       assert.ok(await image() !== overview, 'Rotation changes the rendered scene');
       await pane.getByRole('button', { name: 'รีเซ็ต' }).click();
       assert.ok(await image() === overview, 'Reset restores the initial camera');
+      if (width === 1440) {
+        await canvas.hover();
+        await page.mouse.wheel(0, -240);
+        const zoomed = await image();
+        assert.notEqual(zoomed, overview, 'Wheel up zooms the 3D scene');
+        await page.mouse.wheel(0, 240);
+        assert.equal(await image(), overview, 'Wheel down reverses the zoom');
+      } else if (engine === 'edge') {
+        const session = await page.context().newCDPSession(page);
+        const rect = await canvas.boundingBox();
+        const x = Math.round(rect.x + rect.width / 2);
+        const y = Math.round(rect.y + rect.height / 2);
+        const touch = (type, distance) => session.send('Input.dispatchTouchEvent', {
+          type, touchPoints: distance ? [{ x: x - distance, y, id: 1 }, { x: x + distance, y, id: 2 }] : [],
+        });
+        await touch('touchStart', 30);
+        await touch('touchMove', 75);
+        assert.notEqual(await image(), overview, 'Spreading two fingers zooms the 3D scene');
+        await touch('touchMove', 30);
+        await touch('touchEnd', 0);
+        assert.equal(await image(), overview, 'Pinching restores the original zoom');
+        assert.equal(await slot.inputValue(), '', 'Pinching does not select a pallet');
+        await session.detach();
+      }
       await pane.screenshot({ path: path.join(outDir, `overview-${width}.png`), style: screenshotStyle });
       await zone.selectOption('U-1');
       await page.waitForFunction(() => /^12 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
@@ -73,7 +97,7 @@ async function serveFixture(route) {
         Array.from({ length: 12 }, (_, i) => `U1-${String(i + 1).padStart(2, '0')}`));
       await page.evaluate(() => {
         SLOT_ITEMS['U-1'] = { 'U1-12': [
-          { code: 'SKU-01', lotNo: 'LOT-A', qty: 2000, remainingQty: 1234.5, unit: 'ชิ้น' },
+          { code: 'SKU-01', name: 'ขวดบรรจุภัณฑ์สำหรับทดสอบชื่อสินค้าที่ยาวบนหน้าจอมือถือ <ตัวอย่าง>', lotNo: 'LOT-A', qty: 2000, remainingQty: 1234.5, unit: 'ชิ้น' },
           { code: 'SKU-01', lotNo: 'LOT-B', remainingQty: 0, unit: 'ชิ้น' },
           { code: 'SKU-02' },
         ] };
@@ -101,7 +125,7 @@ async function serveFixture(route) {
       await page.waitForFunction(() => /เลือก U1-12/.test(document.getElementById('warehouse3dStatus').textContent));
       const details = pane.getByRole('region', { name: 'ตำแหน่ง U1-12' });
       assert.deepEqual(await details.locator('dd').allTextContents(),
-        ['SKU-01', 'LOT-A', '1,234.5', 'ชิ้น', 'SKU-01', 'LOT-B', '0', 'ชิ้น', 'SKU-02', 'ไม่ระบุ', 'ไม่ทราบ', 'ไม่ระบุ']);
+        ['SKU-01', 'ขวดบรรจุภัณฑ์สำหรับทดสอบชื่อสินค้าที่ยาวบนหน้าจอมือถือ <ตัวอย่าง>', 'LOT-A', '1,234.5', 'ชิ้น', 'SKU-01', 'ไม่ระบุ', 'LOT-B', '0', 'ชิ้น', 'SKU-02', 'ไม่ระบุ', 'ไม่ระบุ', 'ไม่ทราบ', 'ไม่ระบุ']);
       const editor = pane.locator('#floorplanSlotEdit');
       await editor.waitFor({ state: 'visible' });
       assert.equal(await page.locator('#floorplanZoomModal').isVisible(), false);
