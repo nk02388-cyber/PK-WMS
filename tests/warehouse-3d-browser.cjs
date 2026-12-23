@@ -62,6 +62,22 @@ async function serveFixture(route) {
       });
       await page.waitForFunction(() => /ใช้งาน/.test(document.getElementById('warehouse3dStatus').textContent));
       const overview = await image();
+      if (width === 1440) {
+        const tvGlow = page.locator('#warehouse3dTvGlow');
+        const monitorGlow = page.locator('#warehouse3dMonitorGlow');
+        assert.equal(await tvGlow.isVisible(), true, 'TV screen is visible in the building passage');
+        assert.equal(await monitorGlow.isVisible(), true, 'Computer monitor is visible beside the TV');
+        assert.equal(await tvGlow.evaluate(element => getComputedStyle(element).animationName), 'none',
+          'Reduced motion stops the screen animation');
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        assert.notEqual(await tvGlow.evaluate(element => getComputedStyle(element).animationName), 'none',
+          'Screen animation runs when motion is allowed');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        for (let i = 0; i < 3; i++) await pane.getByRole('button', { name: 'ซูมเข้า' }).click();
+        await pane.screenshot({ path: path.join(outDir, `workstation-${width}.png`), style: screenshotStyle });
+        await pane.getByRole('button', { name: 'รีเซ็ต' }).click();
+        assert.equal(await image(), overview, 'Reset restores the overview after zooming to the workstation');
+      }
       await pane.getByRole('button', { name: 'หมุนขวา' }).click();
       assert.ok(await image() !== overview, 'Rotation changes the rendered scene');
       await pane.getByRole('button', { name: 'รีเซ็ต' }).click();

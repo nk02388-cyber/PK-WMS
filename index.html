@@ -2036,7 +2036,7 @@ header.top .header-logo { border-radius: 14px; }
 <link rel="stylesheet" href="bom-results.css?v=20261006-1">
 <link rel="stylesheet" href="sidebar-toggle.css?v=20261013-slidefade1">
 <link rel="stylesheet" href="typography.css?v=20261006-noto1">
-<link rel="stylesheet" href="warehouse-3d.css?v=warehouse-building-divider">
+<link rel="stylesheet" href="warehouse-3d.css?v=warehouse-workstation">
 <link rel="stylesheet" href="dashboard-motion.css?v=20261007-1">
 <link rel="stylesheet" href="profile-avatar.css?v=20261008-1">
 <link rel="stylesheet" href="settings.css?v=20261013-sound1">
@@ -3128,7 +3128,11 @@ header.top .header-logo { border-radius: 14px; }
       </div>
       <div class="warehouse-3d-scene">
         <div>
-          <canvas id="warehouse3dCanvas" role="img" aria-label="ชั้นวางและพาเลตแบบสามมิติ" aria-describedby="warehouse3dHelp"></canvas>
+          <div class="warehouse-3d-canvas-wrap">
+            <canvas id="warehouse3dCanvas" role="img" aria-label="ชั้นวาง พาเลต โต๊ะคอม และจอทีวีแบบสามมิติ" aria-describedby="warehouse3dHelp"></canvas>
+            <div id="warehouse3dTvGlow" class="warehouse-3d-screen-glow" aria-hidden="true" hidden></div>
+            <div id="warehouse3dMonitorGlow" class="warehouse-3d-screen-glow warehouse-3d-screen-glow-small" aria-hidden="true" hidden></div>
+          </div>
           <p id="warehouse3dHelp">แตะหรือคลิกพาเลทเพื่อดูสินค้า · ลากเพื่อเลื่อนผัง · หมุนล้อเมาส์หรือถ่าง/หุบสองนิ้วบนผังเพื่อซูม</p>
         </div>
         <section id="warehouse3dDetails" class="warehouse-3d-details" aria-labelledby="warehouse3dDetailsTitle" hidden>
@@ -10665,7 +10669,7 @@ window.addEventListener('pageshow', () => {
 <script src="notifications.js?v=20261215-realtime1"></script>
 <script src="receipt-plan.js?v=20261021-dates1"></script>
 <script src="welcome-greeting.js?v=20260926-2" defer></script>
-<script src="warehouse-3d.js?v=warehouse-building-divider"></script>
+<script src="warehouse-3d.js?v=warehouse-workstation"></script>
 <script src="account-status.js?v=20261222-warehouse3d"></script>
 <script src="warehouse-operations.js?v=20261029-pkwms-auth1"></script>
 <link rel="stylesheet" href="pk-recipes.css?v=20261002-1">

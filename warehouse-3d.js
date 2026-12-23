@@ -3,6 +3,8 @@
   const pane = byId('pane-warehouse-3d');
   const canvas = byId('warehouse3dCanvas');
   const context = canvas.getContext('2d');
+  const tvGlow = byId('warehouse3dTvGlow');
+  const monitorGlow = byId('warehouse3dMonitorGlow');
   const zonePicker = byId('warehouse3dZone');
   const slotPicker = byId('warehouse3dSlot');
   const openButton = byId('warehouse3dOpen');
@@ -299,6 +301,30 @@
       return [...faces, top];
     }
 
+    function screen(x, y, halfWidth, bottomZ, topZ, glow) {
+      const panel = [[x - halfWidth, topZ], [x + halfWidth, topZ],
+        [x + halfWidth, bottomZ], [x - halfWidth, bottomZ]];
+      polygon(panel.map(([px, z]) => project(px, y, z)), '#1a2c39', '#698a9a', 1.5);
+      const inner = [[x - halfWidth * 0.85, topZ - 0.07],
+        [x + halfWidth * 0.85, topZ - 0.07],
+        [x + halfWidth * 0.85, bottomZ + 0.07],
+        [x - halfWidth * 0.85, bottomZ + 0.07]]
+        .map(([px, z]) => project(px, y + 0.02, z));
+      polygon(inner, '#123d58');
+      const xs = inner.map(point => point[0]), ys = inner.map(point => point[1]);
+      const left = Math.min(...xs), top = Math.min(...ys);
+      const glowWidth = Math.max(...xs) - left, glowHeight = Math.max(...ys) - top;
+      glow.hidden = glowWidth < 2 || glowHeight < 2;
+      if (!glow.hidden) {
+        glow.style.left = `${left + canvas.clientLeft}px`;
+        glow.style.top = `${top + canvas.clientTop}px`;
+        glow.style.width = `${glowWidth}px`;
+        glow.style.height = `${glowHeight}px`;
+        glow.style.clipPath = `polygon(${inner.map(([px, py]) =>
+          `${(px - left) / glowWidth * 100}% ${(py - top) / glowHeight * 100}%`).join(',')})`;
+      }
+    }
+
     polygon(corners.map(([x, y]) => project(x, y)), base, grid, 2);
     const gridStep = selectedZone ? 1 : 5;
     function line(from, to) {
@@ -336,6 +362,28 @@
           box(edge, end, 0.17, 0.17, 0.02, 0.58, palette['divider-post']);
         }
       }
+
+      // Control station in the marked open bay beside the cross-building passage.
+      const deskX = 66.85, deskY = 43.75 * rowScale;
+      for (const dx of [-0.72, 0.72]) {
+        for (const dy of [-0.85, 0.85]) {
+          box(deskX + dx, deskY + dy * rowScale, 0.07, 0.07, 0.02, 0.55,
+            palette['divider-post']);
+        }
+      }
+      box(deskX, deskY, 0.9, 1.24 * rowScale, 0.55, 0.65, palette.wood);
+      box(66.38, 44.17 * rowScale, 0.34, 0.14 * rowScale, 0.65, 0.68, '#a8bac2');
+      box(66.36, 43.35 * rowScale, 0.055, 0.055, 0.65, 0.78,
+        palette['divider-post']);
+      screen(66.36, 43.3 * rowScale, 0.39, 0.79, 1.2, monitorGlow);
+      box(66.88, 41.8 * rowScale, 0.07, 0.07, 0.02, 0.85,
+        palette['divider-post']);
+      box(66.88, 41.8 * rowScale, 0.55, 0.11, 0.02, 0.09,
+        palette['divider-post']);
+      screen(66.88, 41.8 * rowScale, 1, 0.84, 1.68, tvGlow);
+    } else {
+      tvGlow.hidden = true;
+      monitorGlow.hidden = true;
     }
 
     let occupiedCount = 0;

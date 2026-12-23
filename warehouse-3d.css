@@ -74,6 +74,24 @@
   touch-action: none;
   cursor: grab;
 }
+.warehouse-3d-canvas-wrap { position: relative; overflow: hidden; border-radius: 10px; }
+.warehouse-3d-screen-glow {
+  position: absolute;
+  pointer-events: none;
+  background: repeating-linear-gradient(125deg, #18749b 0 8%, #61d5df 12%, #1b527c 20%, #18749b 29%);
+  background-size: 260% 100%;
+  opacity: .8;
+  animation: warehouse-3d-screen-scan 3.6s linear infinite;
+}
+.warehouse-3d-screen-glow-small { animation-duration: 2.7s; animation-direction: reverse; }
+.warehouse-3d-screen-glow[hidden] { display: none; }
+@keyframes warehouse-3d-screen-scan {
+  from { background-position: 0 0; }
+  to { background-position: 100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .warehouse-3d-screen-glow { animation: none; }
+}
 #warehouse3dCanvas:active, #warehouse3dCanvas.warehouse-3d-dragging { cursor: grabbing; }
 .warehouse-3d-scene {
   display: grid;
