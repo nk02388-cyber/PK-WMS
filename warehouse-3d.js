@@ -263,7 +263,8 @@
     const styles = getComputedStyle(canvas);
     const base = styles.getPropertyValue('--warehouse-ground').trim();
     const grid = styles.getPropertyValue('--warehouse-grid').trim();
-    const palette = Object.fromEntries(['empty', 'unknown', 'green', 'yellow', 'red', 'wood']
+    const palette = Object.fromEntries(['empty', 'unknown', 'green', 'yellow', 'red', 'wood',
+      'divider-floor', 'divider-rail', 'divider-post', 'passage']
       .map(key => [key, styles.getPropertyValue('--warehouse-' + key).trim()]));
     const { minX, maxX, minY, maxY } = boundsFor(rows, selectedZone ? 1.2 : 2);
     const centerX = (minX + maxX) / 2, centerY = (minY + maxY) / 2;
@@ -313,6 +314,28 @@
     }
     for (let y = Math.ceil(minY / gridStep) * gridStep; y < maxY; y += gridStep) {
       line(project(minX, y), project(maxX, y));
+    }
+
+    if (!selectedZone) {
+      // The floorplan leaves a long passage between the old building (left)
+      // and new building (right). A cross-building walkway passes through both rails.
+      const left = 60.8, right = 65.8;
+      const near = 22 * rowScale, far = 70 * rowScale;
+      const passageNear = 46.2 * rowScale, passageFar = 48 * rowScale;
+      polygon([[left, near], [right, near], [right, far], [left, far]]
+        .map(([x, y]) => project(x, y, 0.015)), palette['divider-floor'], palette['divider-rail'], 1.5);
+      box(64.1, (passageNear + passageFar) / 2, 5.2, (passageFar - passageNear) / 2,
+        0.02, 0.12, palette.passage);
+      for (const edge of [left, right]) {
+        for (const [start, end] of [[near, passageNear], [passageFar, far]]) {
+          box(edge, (start + end) / 2, 0.11, (end - start) / 2,
+            0.02, 0.42, palette['divider-rail']);
+          for (let y = start; y < end; y += 6 * rowScale) {
+            box(edge, y, 0.17, 0.17, 0.02, 0.58, palette['divider-post']);
+          }
+          box(edge, end, 0.17, 0.17, 0.02, 0.58, palette['divider-post']);
+        }
+      }
     }
 
     let occupiedCount = 0;

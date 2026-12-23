@@ -5,6 +5,10 @@
   --warehouse-upright: #3a6a87;
   --warehouse-beam: #cb773c;
   --warehouse-wood: #ba8650;
+  --warehouse-divider-floor: #d2e0e8;
+  --warehouse-divider-rail: #66869a;
+  --warehouse-divider-post: #416176;
+  --warehouse-passage: #a9c7bb;
   --warehouse-unknown: #526a80;
   --warehouse-green: #42ad71;
   --warehouse-yellow: #e2ab37;
@@ -18,6 +22,10 @@
 [data-theme="dark"] .warehouse-3d {
   --warehouse-ground: #223443;
   --warehouse-grid: #344b5e;
+  --warehouse-divider-floor: #314b5d;
+  --warehouse-divider-rail: #83a3b5;
+  --warehouse-divider-post: #a4bdca;
+  --warehouse-passage: #548675;
 }
 .warehouse-3d-heading, .warehouse-3d-toolbar, .warehouse-3d-camera, .warehouse-3d-legend {
   display: flex;
