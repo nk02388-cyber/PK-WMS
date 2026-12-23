@@ -343,6 +343,33 @@
     }
 
     if (!selectedZone) {
+      // Aisles follow the open gaps between pallet rows in the floorplan.
+      // Draw them below the pallets so stock and click targets stay unobstructed.
+      const aisleBands = [
+        ...[[33.25, 34.05], [36.95, 37.65], [40.35, 41.05],
+          [44.1, 44.8], [47.3, 48]].map(([near, far]) =>
+          [23.6, 50.6, near, far]),
+        [50.2, 51, 33.25, 48],
+        ...[[52.1, 52.9], [55.4, 56.1], [59.2, 59.9],
+          [62.7, 63.4], [66.1, 66.8]].map(([near, far]) =>
+          [67.5, 76.9, near, far]),
+        [76.1, 77.15, 48.1, 68],
+        ...[[32.7, 33.5], [36.5, 37.3], [39.8, 40.6],
+          [43.6, 44.4], [47, 47.6], [49.3, 50], [52.35, 53.15],
+          [55.5, 56.2], [59.3, 60.1], [62.75, 63.55],
+          [66.15, 66.9]].map(([near, far]) =>
+          [83.3, 92, near, far]),
+        [81.95, 82.8, 32.7, 67],
+        [78.3, 83.3, 33.1, 33.9],
+      ];
+      context.save();
+      context.globalAlpha = 0.62;
+      for (const [left, right, near, far] of aisleBands) {
+        box((left + right) / 2, (near + far) * rowScale / 2,
+          (right - left) / 2, (far - near) * rowScale / 2,
+          0.018, 0.045, palette.passage);
+      }
+      context.restore();
       // The floorplan leaves a long gap between the old building (left) and
       // new building (right). Two cross-building walkways pass through its rails.
       const left = 60.8, right = 65.8;
