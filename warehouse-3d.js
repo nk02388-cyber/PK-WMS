@@ -343,17 +343,28 @@
     }
 
     if (!selectedZone) {
-      // The floorplan leaves a long passage between the old building (left)
-      // and new building (right). A cross-building walkway passes through both rails.
+      // The floorplan leaves a long gap between the old building (left) and
+      // new building (right). Two cross-building walkways pass through its rails.
       const left = 60.8, right = 65.8;
       const near = 22 * rowScale, far = 70 * rowScale;
-      const passageNear = 46.2 * rowScale, passageFar = 48 * rowScale;
+      const passages = [
+        { start: 49.1, end: 78.4, near: 33.1 * rowScale, far: 34.9 * rowScale },
+        { start: 58.9, end: 69.3, near: 46.2 * rowScale, far: 48 * rowScale },
+      ];
       polygon([[left, near], [right, near], [right, far], [left, far]]
         .map(([x, y]) => project(x, y, 0.015)), palette['divider-floor'], palette['divider-rail'], 1.5);
-      box(64.1, (passageNear + passageFar) / 2, 5.2, (passageFar - passageNear) / 2,
-        0.02, 0.12, palette.passage);
+      for (const passage of passages) {
+        box((passage.start + passage.end) / 2, (passage.near + passage.far) / 2,
+          (passage.end - passage.start) / 2, (passage.far - passage.near) / 2,
+          0.02, 0.12, palette.passage);
+      }
+      const railSections = [
+        [near, passages[0].near],
+        [passages[0].far, passages[1].near],
+        [passages[1].far, far],
+      ];
       for (const edge of [left, right]) {
-        for (const [start, end] of [[near, passageNear], [passageFar, far]]) {
+        for (const [start, end] of railSections) {
           box(edge, (start + end) / 2, 0.11, (end - start) / 2,
             0.02, 0.42, palette['divider-rail']);
           for (let y = start; y < end; y += 6 * rowScale) {
