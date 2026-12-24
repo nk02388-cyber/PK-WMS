@@ -95,7 +95,7 @@ Quiet synthesized hover/click tones begin after user interaction; disabled/inert
 
 ## Motion
 
-Motion 14.1.1 is vendored locally with its MIT license. Finite page entries use a 20–40px horizontal slide and fade over 320–380ms; incoming/putaway content uses 40px/380ms. Bounded staggering avoids long delays. Native browser animation is the fallback. Rapid navigation, hidden document and reduced-motion cancel animation and restore inline properties. Sidebar uses its own 280ms slide and 200ms label fade, with a 120ms pointer-leave delay; do not stack a second menu-label translation. Gauge/trend effects finish at the actual value.
+Dashboard motion uses the browser's Web Animations API. Motion 14.1.1 remains vendored locally with its MIT license but is not loaded by the page. Finite page entries use a 20–40px horizontal slide and fade over 320–380ms; incoming/putaway content uses 40px/380ms. Bounded staggering avoids long delays. Rapid navigation, hidden document and reduced-motion cancel animation and restore inline properties. Sidebar uses its own 280ms slide and 200ms label fade, with a 120ms pointer-leave delay; do not stack a second menu-label translation. Gauge/trend effects finish at the actual value.
 
 ## Data presentation states
 

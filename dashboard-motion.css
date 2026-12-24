@@ -1,4 +1,4 @@
-/* Motion uses compositor-friendly transforms; displayed quantities stay unchanged. */
+/* Web Animations use compositor-friendly transforms; displayed quantities stay unchanged. */
 @media(prefers-reduced-motion:no-preference) {
   .viz-root.pk-motion-enabled #pane-stock .bar-fill { transition:none; }
   @media(hover:hover) and (pointer:fine) {
