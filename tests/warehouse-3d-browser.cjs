@@ -70,6 +70,8 @@ async function serveFixture(route) {
         assert.equal(await tvGlow.evaluate(element => getComputedStyle(element).animationName), 'none',
           'Reduced motion stops the screen animation');
         await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.waitForFunction(() =>
+          getComputedStyle(document.getElementById('warehouse3dTvGlow')).animationName !== 'none');
         assert.notEqual(await tvGlow.evaluate(element => getComputedStyle(element).animationName), 'none',
           'Screen animation runs when motion is allowed');
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -130,6 +132,61 @@ async function serveFixture(route) {
             `Every pallet number in ${targetZone} is drawn`);
         }
       }
+      await zone.selectOption('T');
+      await page.waitForFunction(() => /^19 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
+      await image();
+      await pane.screenshot({ path: path.join(outDir, `rack-T-${width}.png`), style: screenshotStyle });
+      await page.evaluate(() => {
+        SLOT_ITEMS.T = { 'T-01': [{ code: 'T-RACK', name: 'สินค้าในแร็ค', remainingQty: 5, unit: 'ชิ้น' }] };
+        const age = slotAgeStatus;
+        slotAgeStatus = (zoneCode, code) => zoneCode === 'T' && code === 'T-01' ? 'red' : age(zoneCode, code);
+        renderOverviewSlotStatus();
+      });
+      await page.waitForFunction(() => /ใช้งาน 1/.test(document.getElementById('warehouse3dStatus').textContent));
+      await image();
+      await pane.screenshot({ path: path.join(outDir, `rack-T-occupied-${width}.png`), style: screenshotStyle });
+      if (width === 1440) {
+        await page.locator('#themeToggle').click();
+        await image();
+        await pane.screenshot({ path: path.join(outDir, `rack-T-other-theme-${width}.png`), style: screenshotStyle });
+        await page.locator('#themeToggle').click();
+        await image();
+      }
+      const rackPoint = await canvas.evaluate(element => {
+        const { width, height } = element;
+        const { data } = element.getContext('2d').getImageData(0, 0, width, height);
+        let xTotal = 0, yTotal = 0, pixels = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          if (data[i] !== 219 || data[i + 1] !== 100 || data[i + 2] !== 98) continue;
+          const pixel = i / 4;
+          xTotal += pixel % width;
+          yTotal += Math.floor(pixel / width);
+          pixels++;
+        }
+        if (!pixels) throw new Error('Expected a visible occupied T rack bay');
+        return { x: xTotal / pixels * element.clientWidth / width, y: yTotal / pixels * element.clientHeight / height };
+      });
+      if (width === 390) await canvas.tap({ position: rackPoint });
+      else await canvas.click({ position: rackPoint });
+      await page.waitForFunction(() => /เลือก T-01/.test(document.getElementById('warehouse3dStatus').textContent));
+      assert.match(await pane.getByRole('region', { name: 'ตำแหน่ง T-01' }).innerText(), /T-RACK/);
+      if (width === 1440) {
+        await zone.selectOption('U');
+        await image();
+        await pane.screenshot({ path: path.join(outDir, `room-U-${width}.png`), style: screenshotStyle });
+        await page.locator('#themeToggle').click();
+        await image();
+        await pane.screenshot({ path: path.join(outDir, `room-U-other-theme-${width}.png`), style: screenshotStyle });
+        await page.locator('#themeToggle').click();
+        await slot.selectOption('U-01');
+        await page.waitForFunction(() => /เลือก U-01/.test(document.getElementById('warehouse3dStatus').textContent));
+        assert.equal(await pane.locator('#floorplanSlotEdit').isVisible(), true,
+          'The U room retains the shared pallet editor');
+      } else {
+        await zone.selectOption('U');
+        await image();
+        await pane.screenshot({ path: path.join(outDir, `room-U-${width}.png`), style: screenshotStyle });
+      }
       await zone.selectOption('U-1');
       await page.waitForFunction(() => /^12 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
       assert.deepEqual(await slot.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean)),
@@ -153,10 +210,11 @@ async function serveFixture(route) {
           }, category);
           return image();
         };
-        const bottleIcon = await setCategory('ขวด');
-        const cartonIcon = await setCategory('กล่องลูกฟูก');
-        assert.notEqual(bottleIcon, cartonIcon, 'Pallet icon follows packaging category');
+        const bottleScene = await setCategory('ขวด');
+        const cartonScene = await setCategory('กล่องลูกฟูก');
+        assert.equal(bottleScene, cartonScene, 'Packaging category icons are absent from pallet tops');
         await setCategory('ขวด');
+        await pane.screenshot({ path: path.join(outDir, `pallet-without-icon-${width}.png`), style: screenshotStyle });
       }
       const point = await canvas.evaluate(element => {
         const { width, height } = element;

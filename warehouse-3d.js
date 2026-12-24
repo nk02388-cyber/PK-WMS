@@ -24,96 +24,6 @@
   }
 
   const formatQuantity = new Intl.NumberFormat('en-US', { maximumFractionDigits: 20 });
-  let categorySource = null;
-  let categoryByCode = new Map();
-
-  function stockCategoryFor(code) {
-    if (categorySource !== STOCK?.items) {
-      categorySource = STOCK?.items;
-      categoryByCode = new Map((categorySource || []).filter(item => item.code && item.cat)
-        .map(item => [String(item.code).trim().toUpperCase(), String(item.cat)]));
-    }
-    return categoryByCode.get(code);
-  }
-
-  function packageTypeFor(item) {
-    const category = String(item.cat || item.category ||
-      stockCategoryFor(String(item.code || '').trim().toUpperCase()) || '').toLowerCase();
-    const name = String(item.name || '').trim().toLowerCase();
-    const value = category || name;
-    if (/ฟิล์ม|shrink|pvc|pof|ม้วน|เทป/.test(value)) return 'roll';
-    if (/สติกเกอร์|ฉลาก|label|ป้าย|แผ่นพับ/.test(value)) return 'label';
-    if (/ฝา|ปั๊ม|หัวสเปรย์|cap|pump/.test(value)) return 'cap';
-    if (/หลอด|tube/.test(value)) return 'tube';
-    if (/ถุง|ซอง|pouch|bag/.test(value)) return 'pouch';
-    if (/กระปุก|jar/.test(value)) return 'jar';
-    if (/ขวด|แกลลอน|bottle/.test(value)) return 'bottle';
-    if (/ถาด|tray/.test(value)) return 'tray';
-    return 'carton';
-  }
-
-  function slotPackageType(zone, code) {
-    const items = slotItemsFor(zone, code).filter(item => {
-      const quantity = getRemainingQty(item);
-      return quantity == null || Number(quantity) > 0;
-    });
-    const types = new Set(items.map(packageTypeFor));
-    return types.size > 1 ? 'mixed' : types.values().next().value || 'carton';
-  }
-
-  function drawPackageIcon(type, x, y, radius) {
-    context.save();
-    context.translate(x, y);
-    context.fillStyle = 'rgba(255,255,255,.94)';
-    context.beginPath();
-    context.arc(0, 0, radius, 0, Math.PI * 2);
-    context.fill();
-    context.scale(radius / 9, radius / 9);
-    context.strokeStyle = '#243443';
-    context.lineWidth = 1.45;
-    context.lineCap = 'round';
-    context.lineJoin = 'round';
-    context.beginPath();
-    if (type === 'bottle') {
-      context.moveTo(-2, -6); context.lineTo(2, -6); context.lineTo(2, -3);
-      context.lineTo(4, -1); context.lineTo(4, 6); context.lineTo(-4, 6);
-      context.lineTo(-4, -1); context.lineTo(-2, -3); context.closePath();
-    } else if (type === 'cap') {
-      context.ellipse(0, -3, 5, 2, 0, 0, Math.PI * 2);
-      context.moveTo(-5, -3); context.lineTo(-5, 4); context.quadraticCurveTo(0, 7, 5, 4);
-      context.lineTo(5, -3);
-    } else if (type === 'roll') {
-      context.ellipse(-1, 0, 5, 6, 0, 0, Math.PI * 2);
-      context.moveTo(4, -6); context.lineTo(6, -5); context.lineTo(6, 5);
-      context.lineTo(4, 6); context.moveTo(-1, -2); context.arc(-1, 0, 2, -Math.PI / 2, Math.PI * 1.5);
-    } else if (type === 'pouch') {
-      context.moveTo(-5, -6); context.lineTo(5, -6); context.lineTo(4, 6);
-      context.lineTo(-4, 6); context.closePath();
-      context.moveTo(-4, -3); context.lineTo(4, -3);
-    } else if (type === 'tube') {
-      context.moveTo(-5, -6); context.lineTo(5, -6); context.lineTo(3, 3);
-      context.lineTo(-3, 3); context.closePath();
-      context.moveTo(-3, 4); context.lineTo(3, 4); context.lineTo(3, 6);
-      context.lineTo(-3, 6); context.closePath();
-    } else if (type === 'label') {
-      context.rect(-5, -6, 10, 12); context.moveTo(-2, -2); context.lineTo(3, -2);
-      context.moveTo(-2, 1); context.lineTo(3, 1);
-    } else if (type === 'jar') {
-      context.rect(-5, -5, 10, 2); context.rect(-4, -3, 8, 9);
-    } else if (type === 'tray') {
-      context.moveTo(-6, -2); context.lineTo(6, -2); context.lineTo(4, 5);
-      context.lineTo(-4, 5); context.closePath();
-    } else if (type === 'mixed') {
-      context.rect(-5, -5, 4, 4); context.rect(1, -5, 4, 4);
-      context.rect(-5, 1, 4, 4); context.rect(1, 1, 4, 4);
-    } else {
-      context.rect(-5, -4, 10, 9); context.moveTo(-5, -4);
-      context.lineTo(0, -6); context.lineTo(5, -4);
-      context.moveTo(0, -6); context.lineTo(0, 5);
-    }
-    context.stroke();
-    context.restore();
-  }
   const rowScale = 1700 / 2200; // Height/width of floorplan-overview.jpg.
   const zones = Object.keys(ZONE_SLOTS).filter(zone => ZONE_SLOTS[zone].length)
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
@@ -266,6 +176,7 @@
     const base = styles.getPropertyValue('--warehouse-ground').trim();
     const grid = styles.getPropertyValue('--warehouse-grid').trim();
     const palette = Object.fromEntries(['empty', 'unknown', 'green', 'yellow', 'red', 'wood',
+      'upright', 'beam',
       'divider-floor', 'divider-rail', 'divider-post', 'passage']
       .map(key => [key, styles.getPropertyValue('--warehouse-' + key).trim()]));
     const { minX, maxX, minY, maxY } = boundsFor(rows, selectedZone ? 1.2 : 2);
@@ -340,6 +251,23 @@
     }
     for (let y = Math.ceil(minY / gridStep) * gridStep; y < maxY; y += gridStep) {
       line(project(minX, y), project(maxX, y));
+    }
+
+    // The marked U area is a separate room; leave its front-right corner open
+    // toward the existing cross-building passage.
+    const showURoom = !selectedZone || selectedZone === 'U';
+    const uRoom = {
+      left: 53.7, right: 60.8,
+      back: 35.95 * rowScale, front: 47.35 * rowScale,
+      doorLeft: 58.3, rightDoorStart: 46.2 * rowScale,
+    };
+    if (showURoom) {
+      context.save();
+      context.globalAlpha = 0.22;
+      polygon([[uRoom.left, uRoom.back], [uRoom.right, uRoom.back],
+        [uRoom.right, uRoom.front], [uRoom.left, uRoom.front]]
+        .map(([x, y]) => project(x, y, 0.018)), palette.passage);
+      context.restore();
     }
 
     if (!selectedZone) {
@@ -424,6 +352,35 @@
       monitorGlow.hidden = true;
     }
 
+    if (showURoom) {
+      const wallColor = palette['divider-floor'];
+      const wall = (x, y, halfWidth, halfDepth) => {
+        context.save();
+        context.globalAlpha = 0.52;
+        box(x, y, halfWidth, halfDepth, 0.02, 1.12, wallColor);
+        context.restore();
+      };
+      wall((uRoom.left + uRoom.right) / 2, uRoom.back,
+        (uRoom.right - uRoom.left) / 2, 0.07);
+      wall(uRoom.left, (uRoom.back + uRoom.front) / 2,
+        0.07, (uRoom.front - uRoom.back) / 2);
+      wall((uRoom.left + uRoom.doorLeft) / 2, uRoom.front,
+        (uRoom.doorLeft - uRoom.left) / 2, 0.07);
+      // The building divider supplies the right wall in the overview.
+      if (selectedZone === 'U') {
+        wall(uRoom.right, (uRoom.back + uRoom.rightDoorStart) / 2,
+          0.07, (uRoom.rightDoorStart - uRoom.back) / 2);
+      }
+      const post = (x, y) => box(x, y, 0.11, 0.11, 0.02, 1.24,
+        palette['divider-post']);
+      for (const [x, y] of [[uRoom.left, uRoom.back], [uRoom.right, uRoom.back],
+        [uRoom.left, uRoom.front], [uRoom.doorLeft, uRoom.front]]) post(x, y);
+      for (let y = uRoom.back + 3 * rowScale; y < uRoom.front; y += 3 * rowScale) {
+        post(uRoom.left, y);
+      }
+      for (let x = uRoom.left + 2.3; x < uRoom.right; x += 2.3) post(x, uRoom.back);
+    }
+
     let occupiedCount = 0;
     hitFaces = [];
     const labels = [];
@@ -437,38 +394,60 @@
       const selected = zone === selectedZone && code === selectedSlot;
       const detailed = scale >= 25;
       const palletTop = detailed ? 0.22 : 0.13;
-      const high = occupied ? palletTop + 0.47 : palletTop;
+      let high = occupied ? palletTop + 0.47 : palletTop;
       let faces = [];
-      if (detailed) {
-        // A low wooden pallet: three runners support a deck of separated boards.
-        for (const dy of [-0.68, 0, 0.68]) {
-          faces.push(...box(x, y + dy * halfDepth, halfWidth * 0.88,
-            halfDepth * 0.13, 0.02, 0.1, palette.wood));
+      if (zone === 'T') {
+        // T is a rack aisle. Each existing position remains one selectable bay.
+        const rackWidth = halfWidth * 0.94;
+        const rackDepth = halfDepth * 0.94;
+        const upright = Math.min(rackWidth * 0.2, rackDepth * 0.2, 0.085);
+        faces.push(...box(x, y, rackWidth, rackDepth,
+          0.16, 0.22, palette.beam));
+        faces.push(...box(x, y, rackWidth, rackDepth,
+          0.67, 0.74, palette.beam, selected && !occupied ? '#fff' : null));
+        if (occupied) {
+          faces.push(...box(x, y, rackWidth * 0.78, rackDepth * 0.78,
+            0.75, 1.27, color, selected ? '#fff' : null));
         }
-        faces.push(...box(x, y, halfWidth * 0.96, halfDepth * 0.96,
-          0.1, 0.16, palette.wood));
-        for (const dx of [-0.68, 0, 0.68]) {
-          faces.push(...box(x + dx * halfWidth, y, halfWidth * 0.27,
-            halfDepth * 0.94, 0.16, palletTop, palette.wood));
+        for (const dx of [-rackWidth, rackWidth]) {
+          for (const dy of [-rackDepth, rackDepth]) {
+            faces.push(...box(x + dx, y + dy, upright, upright,
+              0.02, 1.45, palette.upright));
+          }
         }
+        for (const dy of [-rackDepth, rackDepth]) {
+          faces.push(...box(x, y + dy, rackWidth, upright * 0.8,
+            1.34, 1.42, palette.beam));
+        }
+        high = 1.45;
       } else {
-        faces.push(...box(x, y, halfWidth, halfDepth, 0.04, palletTop, palette.wood));
-      }
-      if (occupied) {
-        faces.push(...box(x, y, halfWidth * 0.83, halfDepth * 0.83,
-          palletTop, high, color, selected ? '#fff' : null));
         if (detailed) {
-          const band = halfWidth * 0.08, edge = halfDepth * 0.83;
-          polygon([[x - band, y - edge], [x + band, y - edge], [x + band, y + edge], [x - band, y + edge]]
-            .map(([cx, cy]) => project(cx, cy, high)), shade(color, 0.79));
+          // A low wooden pallet: three runners support a deck of separated boards.
+          for (const dy of [-0.68, 0, 0.68]) {
+            faces.push(...box(x, y + dy * halfDepth, halfWidth * 0.88,
+              halfDepth * 0.13, 0.02, 0.1, palette.wood));
+          }
+          faces.push(...box(x, y, halfWidth * 0.96, halfDepth * 0.96,
+            0.1, 0.16, palette.wood));
+          for (const dx of [-0.68, 0, 0.68]) {
+            faces.push(...box(x + dx * halfWidth, y, halfWidth * 0.27,
+              halfDepth * 0.94, 0.16, palletTop, palette.wood));
+          }
+        } else {
+          faces.push(...box(x, y, halfWidth, halfDepth, 0.04, palletTop, palette.wood));
         }
-        if (detailed && scale >= 37) {
-          const [iconX, iconY] = project(x, y, high + 0.015);
-          drawPackageIcon(slotPackageType(zone, code), iconX, iconY, Math.min(9, scale * 0.12));
+        if (occupied) {
+          faces.push(...box(x, y, halfWidth * 0.83, halfDepth * 0.83,
+            palletTop, high, color, selected ? '#fff' : null));
+          if (detailed) {
+            const band = halfWidth * 0.08, edge = halfDepth * 0.83;
+            polygon([[x - band, y - edge], [x + band, y - edge], [x + band, y + edge], [x - band, y + edge]]
+              .map(([cx, cy]) => project(cx, cy, high)), shade(color, 0.79));
+          }
+        } else if (selected) {
+          faces.push(...box(x, y, halfWidth * 0.91, halfDepth * 0.91,
+            palletTop, palletTop + 0.015, palette.empty, '#fff'));
         }
-      } else if (selected) {
-        faces.push(...box(x, y, halfWidth * 0.91, halfDepth * 0.91,
-          palletTop, palletTop + 0.015, palette.empty, '#fff'));
       }
       hitFaces.push({ position, faces });
       if (selected || (selectedZone && width >= 550)) {

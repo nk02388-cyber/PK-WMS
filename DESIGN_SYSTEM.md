@@ -196,3 +196,7 @@ Keep PRD behavior, architecture ownership and final CSS precedence synchronized.
 ### Shared pallet operations in 3D
 
 Selecting a 3D pallet opens the existing floorplan slot editor below the scene, including Stock Card, item forms, withdrawals/returns and move/copy controls. The editor is moved, not duplicated: IDs, event handlers, guarded writes, optimistic versions and Realtime data remain shared with 2D. Leaving 3D closes the editor and returns it to its original parent; opening a 2D slot also restores its parent synchronously. The 3D summary retains unknown balances and distinct lots. Tests use local fixtures only; no production inventory writes are part of verification.
+
+Zone U is outlined as a translucent room in the 3D overview and focused zone view. Its front-right opening joins the existing cross-building passage. The room is visual only and does not change pallet geometry or hit targets. Packaging category icons are omitted from pallet tops; position labels and age colors remain visible.
+
+Zone T uses a two-level rack drawing with uprights and beams for its 19 existing positions. A colored package rests on the rack when a position is occupied; the rack bay stays selectable when empty. This is a visual representation of the current positions, not additional storage levels or inventory records. Zone T-1 retains its existing pallet appearance.
