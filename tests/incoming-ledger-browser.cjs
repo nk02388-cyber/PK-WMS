@@ -1,0 +1,44 @@
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {chromium,webkit}=require('C:/Users/ADMIN/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const root=path.resolve(__dirname,'..');
+(async()=>{
+ const browser=await(process.env.PK_LEDGER_BROWSER==='webkit'?webkit.launch():chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true}));
+ try{for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:1000}});
+  await page.route('**/*',route=>{
+   const u=new URL(route.request().url());if(u.hostname!=='localhost')return route.abort();
+   const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);if(!fs.existsSync(file))return route.abort();
+   let body=fs.readFileSync(file);
+   if(file.endsWith('index.html'))body=body.toString().replace(/const (SUPABASE_URL|STOCK_SUPABASE_URL) = '[^']*';/g,"const $1 = '';").replace(/<script src="account-status.js[^>]*><\/script>/,`<script>document.body.classList.remove('auth-pending','department-choosing');document.body.classList.add('auth-ready');window.getWmsUsername=()=> 'QA';window.getWmsCanAccess=()=>true;supabaseClient=null;</script>`);
+   route.fulfill({body,contentType:file.endsWith('.html')?'text/html':file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'image/jpeg'});
+  });
+  await page.goto('http://localhost/');
+  await page.evaluate(()=>{
+   activateTab(document.getElementById('tab-incoming'));
+   window.ledgerCalls=[];window.ledgerFail=false;
+   const rows=Array.from({length:1001},(_,i)=>({id:String(i),batch_id:'batch-'+Math.floor(i/2),batch_index:i%2+1,batch_total:2,receiving_no:'PK-'+i,product_code:'SKU-'+i,product_name:i===0?'<b>สินค้า</b>':'สินค้า',supplier_name:'ผู้ขาย',lot_no:'PO-'+i,quantity:1.25,unit:'กก.',received_on:i===0?'2026-12-25':'2026-12-24',received_time:'08:30:00',received_by:'QA',status:i%2?'stored':'pending',zone:'U-1',slot_code:'U1-01'}));
+   supabaseClient={from:()=>{const q={select(){return q;},order(){return q;},range:async(from,to)=>{ledgerCalls.push([from,to]);return ledgerFail?{error:{message:'fixture failure'}}:{data:rows.slice(from,to+1),count:rows.length};}};return q;}};
+  });
+  assert.deepEqual(await page.locator('#incomingWorkflowTabs button').evaluateAll(nodes=>nodes.map(n=>n.dataset.incomingView)),['receive','putaway','history','ledger']);
+  await page.locator('[data-incoming-view="ledger"]').click();
+  await page.waitForFunction(()=>document.getElementById('incomingLedgerRows').children.length===1001);
+  assert.equal(await page.locator('#incomingLedgerRows tr').count(),1001);
+  assert.deepEqual(await page.evaluate(()=>ledgerCalls),[[0,499],[500,999],[1000,1499]]);
+  assert.equal(await page.locator('#incomingLedgerRows b').count(),0,'source text is escaped');
+  await page.locator('#incomingLedgerQuery').fill('PO-1000');
+  assert.equal(await page.locator('#incomingLedgerRows tr').count(),1);
+  assert.match(await page.locator('#incomingLedgerRows').innerText(),/1.25/);
+  await page.locator('#incomingLedgerQuery').fill('');
+  await page.locator('#incomingLedgerFrom').fill('2026-12-25');
+  assert.equal(await page.locator('#incomingLedgerRows tr').count(),1);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2),false);
+  await page.evaluate(()=>{window.ledgerFail=true;});
+  await page.locator('#incomingLedgerRefresh').click();
+  await page.getByText('โหลดสมุดบันทึกไม่ได้: fixture failure',{exact:true}).waitFor();
+  assert.equal(await page.locator('#incomingLedgerRows tr').count(),0,'failed loads never show partial results');
+  await page.evaluate(()=>window.dispatchEvent(new Event('wms:account-changed')));
+  assert.equal(await page.locator('#incomingLedgerRows tr').count(),0);
+  console.log('PASS incoming ledger fourth tab, complete pagination, PO/date filters, escaped text and failure/account reset '+width);
+  await page.close();
+ }}finally{await browser.close();}
+})();

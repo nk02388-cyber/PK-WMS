@@ -21,7 +21,39 @@
   let camera=null, cameraStarting=false, cameraRunning=false, cameraGeneration=0, scanning=false, saving=false;
   const armScanAudio = () => PKScanSound.arm();
   const playScanSuccess = key => PKScanSound.success(key);
-  const incomingViews={receive:$('incomingReceiveTitle').closest('.incoming-step'),putaway:$('incomingPutawayTitle').closest('.incoming-step'),history:$('incomingHistoryPanel')};
+  const incomingViews={receive:$('incomingReceiveTitle').closest('.incoming-step'),putaway:$('incomingPutawayTitle').closest('.incoming-step'),history:$('incomingHistoryPanel'),ledger:$('incomingLedgerPanel')};
+  let ledgerRows=[],ledgerGeneration=0,ledgerLoaded=false;
+  function renderIncomingLedger() {
+    const query=$('incomingLedgerQuery').value.trim().toLowerCase(),from=$('incomingLedgerFrom').value,to=$('incomingLedgerTo').value;
+    if(from&&to&&from>to){$('incomingLedgerRows').replaceChildren();status('incomingLedgerStatus','วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด',true);return;}
+    const shown=ledgerRows.filter(row=>(!from||row.received_on>=from)&&(!to||row.received_on<=to)&&(!query||[row.receiving_no,row.product_code,row.product_name,row.supplier_name,row.lot_no,row.received_by].some(value=>String(value||'').toLowerCase().includes(query))));
+    $('incomingLedgerRows').innerHTML=shown.map(row=>`<tr><td>${esc(WmsDates.date(row.received_on))}</td><td>${esc(row.received_time||'—')}</td><td>${esc(row.receiving_no)}</td><td>${esc(labelSequence(row))}</td><td>${esc(row.product_code)}</td><td>${esc(row.product_name)}</td><td>${esc(number(row.quantity))}</td><td>${esc(row.unit)}</td><td>${esc(row.lot_no||'—')}</td><td>${esc(row.supplier_name)}</td><td>${esc(row.received_by||'—')}</td><td>${row.status==='stored'?'จัดเก็บแล้ว':'รอจัดเก็บ'}</td><td>${row.status==='stored'?esc(`${row.zone}/${row.slot_code}`):'—'}</td></tr>`).join('');
+    status('incomingLedgerStatus',`แสดง ${number(shown.length)} จาก ${number(ledgerRows.length)} ป้ายพาเลท${shown.length?'':' · ไม่พบรายการ'}`);
+  }
+  async function refreshIncomingLedger() {
+    const generation=++ledgerGeneration,actor=window.getWmsUsername?.();
+    ledgerLoaded=false;ledgerRows=[];$('incomingLedgerRows').replaceChildren();
+    if(!supabaseClient||!actor){status('incomingLedgerStatus','กรุณาเข้าสู่ระบบเพื่ออ่านทะเบียนรับเข้า',true);return;}
+    status('incomingLedgerStatus','กำลังโหลดทะเบียนรับเข้าทั้งหมด…');
+    try {
+      const rows=[],ids=new Set();let expected=null;
+      for(let offset=0;;offset+=500){
+        const {data,error,count}=await supabaseClient.from('incoming_pallets').select('*',{count:'exact'}).order('received_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+499);
+        if(generation!==ledgerGeneration||actor!==window.getWmsUsername?.())return;
+        if(error)throw new Error(error.message);
+        if(!Array.isArray(data)||!Number.isInteger(count))throw new Error('ตรวจจำนวนรายการจากฐานข้อมูลไม่ได้');
+        if(expected===null)expected=count;
+        if(expected!==count)throw new Error('ข้อมูลเปลี่ยนระหว่างโหลด กรุณารีเฟรชอีกครั้ง');
+        for(const row of data){if(!row.id||ids.has(row.id))throw new Error('พบรายการซ้ำระหว่างโหลด กรุณารีเฟรชอีกครั้ง');ids.add(row.id);rows.push(row);}
+        if(rows.length===expected)break;
+        if(!data.length||rows.length>expected)throw new Error('โหลดทะเบียนไม่ครบ กรุณารีเฟรชอีกครั้ง');
+      }
+      ledgerRows=rows;ledgerLoaded=true;renderIncomingLedger();
+    }catch(error){if(generation===ledgerGeneration){ledgerRows=[];$('incomingLedgerRows').replaceChildren();status('incomingLedgerStatus','โหลดสมุดบันทึกไม่ได้: '+error.message,true);}}
+  }
+  $('incomingLedgerRefresh').addEventListener('click',refreshIncomingLedger);
+  for(const id of ['incomingLedgerQuery','incomingLedgerFrom','incomingLedgerTo'])$(id).addEventListener('input',()=>{if(ledgerLoaded)renderIncomingLedger();});
+  window.addEventListener('wms:account-changed',()=>{++ledgerGeneration;ledgerRows=[];ledgerLoaded=false;$('incomingLedgerRows').replaceChildren();status('incomingLedgerStatus','กรุณาเปิดสมุดบันทึกอีกครั้งเพื่อโหลดข้อมูลบัญชีปัจจุบัน');});
   function showIncomingView(view,scroll=false) {
     if (!incomingViews[view]) return;
     if (cameraRunning||cameraStarting) stopCamera();
@@ -30,6 +62,7 @@
     for (const button of $('incomingWorkflowTabs').querySelectorAll('[data-incoming-view]'))
       button.setAttribute('aria-pressed',String(button.dataset.incomingView===view));
     if (scroll) $('incomingWorkflowTabs').scrollIntoView({block:'start',behavior:'smooth'});
+    if(view==='ledger')refreshIncomingLedger();
   }
   $('incomingWorkflowTabs').addEventListener('click',event=>{
     const button=event.target.closest('[data-incoming-view]');
@@ -187,6 +220,7 @@
     }
     $('incomingList').innerHTML=rows.length?rows.map(row=>`<article class="incoming-record"><div class="incoming-record-head"><strong>${esc(row.receiving_no)} · ป้าย ${esc(labelSequence(row))}</strong><span class="incoming-record-status" data-stored="${row.status==='stored'}">${row.status==='stored'?'จัดเก็บแล้ว':'รอจัดเก็บ'}</span></div><div class="incoming-record-name">${esc(row.product_code)} · ${esc(row.product_name)}</div><div class="incoming-record-meta"><span>${number(row.quantity)} ${esc(row.unit)}</span><span>รับ ${esc(WmsDates.date(row.received_on))} ${esc(row.received_time||'')}</span><span>${row.status==='stored'?`ตำแหน่ง ${esc(row.zone)}/${esc(row.slot_code)}`:'ยังไม่มีตำแหน่ง'}</span></div><div class="incoming-record-actions">${row.status==='pending'?`<button type="button" data-select-tag="${esc(row.id)}">เลือกจัดเก็บ</button>`:''}<button type="button" data-print-tag="${esc(row.id)}">พิมพ์ป้ายนี้</button>${row.batch_id?`<button type="button" data-print-batch="${esc(row.batch_id)}">พิมพ์ทั้งชุด</button>`:''}</div></article>`).join(''):'ยังไม่มีป้ายรับเข้า';
     $('incomingList')._rows=rows;
+    if(!incomingViews.ledger.hidden)refreshIncomingLedger();
     window.PKNotifications?.refresh();
   }
   function updatePutaway() {
