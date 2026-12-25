@@ -44,7 +44,7 @@ const root=path.resolve(__dirname,'..');
    await page.locator('.zoom-slot[data-slot="U1-15"]').click();
    assert.match(await page.locator('#floorplanSlotEdit').innerText(),/ตำแหน่ง U1-15/);
    if(viewport.width===1440){
-    await page.evaluate(()=>{palletDataReady=true;SLOT_ITEMS['U-1']={'U1-01':[{code:'DRAG-QA',name:'Drag fixture',qty:10,remainingQty:10,unit:'ใบ',receiveDate:'2026-09-01'}]};openZoomModal('U-1');});
+    await page.evaluate(()=>{window.getWmsUsername=()=> 'QA Login';const original=buildSlotMovePlan;buildSlotMovePlan=(...args)=>{window.moveActor=args[4];return original(...args);};palletDataReady=true;SLOT_ITEMS['U-1']={'U1-01':[{code:'DRAG-QA',name:'Drag fixture',qty:10,remainingQty:10,unit:'ใบ',receiveDate:'2026-09-01'}]};openZoomModal('U-1');});
     const source=await page.locator('.zoom-slot[data-slot="U1-01"]').boundingBox();
     const target=await page.locator('.zoom-slot[data-slot="U1-15"]').boundingBox();
     await page.mouse.move(source.x+source.width/2,source.y+source.height/2);
@@ -54,6 +54,11 @@ const root=path.resolve(__dirname,'..');
     assert.equal(await page.locator('#fseMoveForm').isVisible(),true);
     assert.equal(await page.locator('#fseMoveSlot').inputValue(),'U1-15');
     assert.equal(await page.locator('.fse-move-check:checked').count(),1);
+    assert.equal(await page.locator('#fseMoveBy').count(),0,'mover name is supplied by Login');
+    assert.equal(await page.evaluate(()=>window.moveActor),'QA Login');
+    await page.evaluate(()=>{window.getWmsUsername=()=> 'Second Login';});
+    await page.locator('#fseMoveReference').fill('QA-MOVE');
+    assert.equal(await page.evaluate(()=>window.moveActor),'Second Login','validation resolves the current Login');
     assert.equal(await page.evaluate(()=>SLOT_ITEMS['U-1']['U1-01'][0].remainingQty),10,'dropping only prepares the transfer');
     await page.locator('#fseMoveCancel').click();
     await page.locator('#fseCloseBtn').click();
@@ -76,6 +81,14 @@ const root=path.resolve(__dirname,'..');
     await page.evaluate(()=>openSlotEdit('M-1','M1-04'));
     await page.locator('.fse-item-manage-toggle').click();
     await page.locator(button).first().click();await page.waitForTimeout(120);
+    if(form==='.fse-withdraw-form'){
+     assert.equal(await page.getByRole('combobox',{name:'หน่วยงานที่เบิก',exact:true}).isVisible(),true);
+     assert.equal(await page.getByRole('combobox',{name:'เลขเอกสารเบิก/เลขที่ใบสั่งผลิต *',exact:true}).isVisible(),true);
+     const hint=page.locator(viewport.width<=640?'.fw-mobile-hint':'.fw-table thead .fw-hint');
+     assert.equal(await hint.isVisible(),true);
+     assert.match(await hint.innerText(),/เบิกได้ไม่เกิน 10 ใบ/);
+     await page.screenshot({path:`work/withdraw-final-${viewport.width}.png`});
+    }
     forms.push(await page.evaluate(({form,field})=>({form,visible:!!document.querySelector(form),focused:document.activeElement?.matches(field),overflow:document.documentElement.scrollWidth>innerWidth+2}),{form,field}));
    }
    await page.screenshot({path:`work/qa-form-${viewport.width}.png`});

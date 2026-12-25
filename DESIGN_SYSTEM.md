@@ -204,3 +204,5 @@ Zone U is outlined as a translucent room in the 3D overview and focused zone vie
 Zone T uses a two-level rack drawing with uprights and beams for its 19 existing positions. A colored package rests on the rack when a position is occupied; the rack bay stays selectable when empty. This is a visual representation of the current positions, not additional storage levels or inventory records. Zone T-1 retains its existing pallet appearance.
 
 Mouse dragging a stocked pallet in the 2D zone view opens the existing transfer form with the destination and all source items selected. The user reviews quantities and confirms through the versioned transfer workflow. A click opens details, dropping outside a cell cancels, and touch retains map panning and pinch zoom.
+The transfer form takes the mover name from the current logged-in username at validation and confirmation. It has no editable mover field and closes when the active account changes.
+The withdrawal form labels the recipient as หน่วยงานที่เบิก and the reference as เลขเอกสารเบิก/เลขที่ใบสั่งผลิต. The maximum withdrawal hint sits beside the quantity heading on desktop and above the quantity input on mobile.

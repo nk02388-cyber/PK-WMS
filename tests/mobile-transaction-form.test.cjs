@@ -5,7 +5,7 @@ assert.match(html,/\.fse-withdraw-form \.fw-entry-row td:nth-child\(1\)::before 
 assert.match(html,/\.fse-return-form \.fw-entry-row td:nth-child\(1\)::before \{ content: "วันที่รับคืน \*"; \}/);
 assert.match(html,/\.fse-withdraw-form input, \.fse-return-form input \{ min-width: 0; min-height: 44px; font-size: 16px; \}/);
 const withdraw=html.match(/function renderWithdrawForm\([^]*?\n\}/)[0];
-const referenceAt=withdraw.indexOf('เลขเอกสารเบิก *');
+const referenceAt=withdraw.indexOf('เลขเอกสารเบิก/เลขที่ใบสั่งผลิต *');
 const confirmAt=withdraw.indexOf('ยืนยันการเบิก');
 assert.ok(referenceAt>0 && confirmAt>referenceAt,'Document reference appears before confirmation actions');
 const returns=html.match(/function renderReturnForm\([^]*?\n\}/)[0];

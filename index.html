@@ -1040,7 +1040,7 @@
   }
   /* 20 Aug 2026: the withdrawal mini-form was rebuilt as an actual table (per Pornchai's request
      for "ตารางรายการเบิก" -- a withdrawal-records table) instead of a single flex-row of inputs.
-     .fw-table's header row documents the 4 required fields (วันที่เบิก/จำนวนที่เบิก/หน่วย/ผู้เบิก),
+     .fw-table's header row documents the 4 required fields (วันที่เบิก/จำนวนที่เบิก/หน่วย/หน่วยงานที่เบิก),
      any already-logged withdrawals for this item render as read-only rows above the live entry
      row, and the entry row itself carries the same .fw-date/.fw-qty/.fw-unit/.fw-by inputs plus
      the save/cancel buttons as before -- so all the existing validity/event-delegation JS
@@ -1084,7 +1084,11 @@
   .fse-withdraw-form > .fw-actions button, .fse-return-form > .fw-actions button {
     min-height: 40px; padding: 8px 16px;
   }
-  .fse-withdraw-form .fw-hint { margin-top: 6px; font-size: 10.5px; color: var(--text-secondary); }
+  .fse-withdraw-form .fw-hint { margin-inline-start: 8px; font-size: 10.5px; font-weight: normal; color: var(--text-secondary); }
+  .fse-withdraw-form .fw-mobile-hint { display: none; }
+  @media (max-width: 640px) {
+    .fse-withdraw-form .fw-mobile-hint { display: block; margin: 0 0 6px; }
+  }
   /* Save button mirrors the same yellow/green language: yellow while the form isn't fully valid
      yet (disabled -- can't be pressed), green once every field is valid (enabled -- ready to
      press). The button unmounts immediately on a successful save (the form closes), so "green"
@@ -1433,7 +1437,7 @@
     .fse-withdraw-form .fw-entry-row td:nth-child(1)::before { content: "วันที่เบิก *"; }
     .fse-withdraw-form .fw-entry-row td:nth-child(2)::before { content: "จำนวนที่เบิก *"; }
     .fse-withdraw-form .fw-entry-row td:nth-child(3)::before { content: "หน่วย *"; }
-    .fse-withdraw-form .fw-entry-row td:nth-child(4)::before { content: "ผู้เบิก *"; }
+    .fse-withdraw-form .fw-entry-row td:nth-child(4)::before { content: "หน่วยงานที่เบิก *"; }
     .fse-return-form .fw-entry-row td:nth-child(1)::before { content: "วันที่รับคืน *"; }
     .fse-return-form .fw-entry-row td:nth-child(2)::before { content: "จำนวนรับคืน *"; }
     .fse-return-form .fw-entry-row td:nth-child(3)::before { content: "หน่วย *"; }
@@ -3020,7 +3024,6 @@ header.top .header-logo { border-radius: 14px; }
             <label>โซนปลายทาง<select id="fseMoveZone"></select></label>
             <label>ตำแหน่งปลายทาง<select id="fseMoveSlot"></select></label>
             <label>วันที่ย้าย<input lang="en-GB" type="date" id="fseMoveDate" required></label>
-            <label>ผู้ย้าย<input type="text" id="fseMoveBy" placeholder="ชื่อผู้ย้าย" required></label>
             <label>เลขเอกสารย้าย<input type="text" id="fseMoveReference" placeholder="เลขใบย้าย / เลขอ้างอิง" required></label>
           </div>
           <div class="fse-move-hint" id="fseMoveDestinationHint"></div>
@@ -5558,7 +5561,6 @@ const fseMoveForm = document.getElementById('fseMoveForm');
 const fseMoveZone = document.getElementById('fseMoveZone');
 const fseMoveSlot = document.getElementById('fseMoveSlot');
 const fseMoveDate = document.getElementById('fseMoveDate');
-const fseMoveBy = document.getElementById('fseMoveBy');
 const fseMoveItems = document.getElementById('fseMoveItems');
 const fseMoveStatus = document.getElementById('fseMoveStatus');
 const fseMoveConfirm = document.getElementById('fseMoveConfirm');
@@ -6125,20 +6127,19 @@ function renderWithdrawForm(i, item, remaining) {
     <div class="fse-withdraw-form" data-idx="${i}">
       <table class="fw-table">
         <thead>
-          <tr><th>วันที่เบิก</th><th>จำนวนที่เบิก</th><th>หน่วย</th><th>ผู้เบิก</th><th></th></tr>
+          <tr><th>วันที่เบิก</th><th>จำนวนที่เบิก <span class="fw-hint">${hint}</span></th><th>หน่วย</th><th>หน่วยงานที่เบิก</th><th></th></tr>
         </thead>
         <tbody>
           <tr class="fw-entry-row">
             <td><input lang="en-GB" type="date" class="fw-date" aria-label="วันที่เบิก" title="วันที่เบิกจ่าย" value="${today}"></td>
-            <td><input type="number" class="fw-qty" aria-label="จำนวนที่เบิก" list="fw-recent-${i}-qty" autocomplete="off" placeholder="จำนวน" min="0"${maxAttr} step="any" inputmode="decimal"></td>
+            <td><span class="fw-hint fw-mobile-hint">${hint}</span><input type="number" class="fw-qty" aria-label="จำนวนที่เบิก" list="fw-recent-${i}-qty" autocomplete="off" placeholder="จำนวน" min="0"${maxAttr} step="any" inputmode="decimal"></td>
             <td><input type="text" class="fw-unit" aria-label="หน่วยที่เบิก" placeholder="หน่วย" value="${escapeHtml(item.unit || '')}"></td>
-            <td><input type="text" class="fw-by" aria-label="ผู้เบิก" list="fw-recent-${i}-by" autocomplete="off" placeholder="ชื่อผู้เบิก"></td>
+            <td><input type="text" class="fw-by" aria-label="หน่วยงานที่เบิก" list="fw-recent-${i}-by" autocomplete="off" placeholder="เช่น L1, L3 หรือ FILL"></td>
           </tr>
         </tbody>
       </table>
-      <label>เลขเอกสารเบิก * <input type="text" class="fw-reference" list="fw-recent-${i}-reference" autocomplete="off" placeholder="เลขใบเบิก / เลขอ้างอิง" required></label>
+      <label>เลขเอกสารเบิก/เลขที่ใบสั่งผลิต * <input type="text" class="fw-reference" list="fw-recent-${i}-reference" autocomplete="off" placeholder="เลขเอกสารเบิก/เลขที่ใบสั่งผลิต" required></label>
       <div class="fw-actions"><button type="button" class="fw-save-btn" data-idx="${i}" disabled>ยืนยันการเบิก</button><button type="button" class="fw-cancel-btn" data-idx="${i}">ยกเลิก</button></div>
-      <div class="fw-hint">${hint}</div>
       ${recentHtml}
     </div>`;
 }
@@ -6498,10 +6499,11 @@ function updateSlotMoveState(preserveError = false) {
   const count = Array.isArray(dest?.items) ? dest.items.length : slotItemsFor(fseMoveZone.value,fseMoveSlot.value).length;
   document.getElementById('fseMoveDestinationHint').textContent = `ปลายทาง ${fseMoveZone.value}/${fseMoveSlot.value} · ${count} รายการเดิม · จะเพิ่มรายการที่ย้าย ไม่ลบรายการเดิม`;
   try {
+    if (!window.getWmsUsername?.()) throw new Error('กรุณาเข้าสู่ระบบก่อนย้ายสินค้า');
     if (editingSlot.version !== moveSourceVersion || (palletVersions.get(moveDestinationKey()) || 0) !== moveDestinationVersion)
       throw new Error('ต้นทางหรือปลายทางมีข้อมูลใหม่ กรุณาปิดแล้วเปิดคำสั่งย้ายอีกครั้ง');
     buildSlotMovePlan(buildSlotRow(editingSlot.zone,editingSlot.slot),buildSlotRow(fseMoveZone.value,fseMoveSlot.value),
-      collectSlotMoveSelections(),fseMoveDate.value,fseMoveBy.value,document.getElementById('fseMoveReference').value);
+      collectSlotMoveSelections(),fseMoveDate.value,window.getWmsUsername(),document.getElementById('fseMoveReference').value);
     fseMoveConfirm.disabled = palletWriteBusy;
     if (preserveError !== true) { fseMoveStatus.textContent = ''; fseMoveStatus.className = ''; }
   } catch(error) {
@@ -6522,7 +6524,6 @@ fseMoveToggle.addEventListener('click', () => {
   fseMoveZone.value = editingSlot.zone;
   const now = new Date();
   fseMoveDate.value = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
-  fseMoveBy.value = '';
   document.getElementById('fseMoveReference').value = '';
   renderSlotMoveItems();
   populateMoveDestinationSlots();
@@ -6530,7 +6531,8 @@ fseMoveToggle.addEventListener('click', () => {
 });
 fseMoveZone.addEventListener('change',populateMoveDestinationSlots);
 fseMoveSlot.addEventListener('change',() => { moveDestinationVersion = palletVersions.get(moveDestinationKey()) || 0; updateSlotMoveState(); });
-for (const control of [fseMoveDate,fseMoveBy,document.getElementById('fseMoveReference')]) control.addEventListener('input',updateSlotMoveState);
+for (const control of [fseMoveDate,document.getElementById('fseMoveReference')]) control.addEventListener('input',updateSlotMoveState);
+window.addEventListener('wms:account-changed',closeSlotMoveForm);
 fseMoveItems.addEventListener('change',event => {
   if (event.target.matches('.fse-move-check')) {
     const input = fseMoveItems.querySelector(`.fse-move-qty[data-index="${event.target.dataset.index}"]`);
@@ -6555,7 +6557,9 @@ fseMoveConfirm.addEventListener('click', async () => {
   const destination = buildSlotRow(fseMoveZone.value,fseMoveSlot.value);
   let plan;
   try {
-    plan = buildSlotMovePlan(source,destination,collectSlotMoveSelections(),fseMoveDate.value,fseMoveBy.value,document.getElementById('fseMoveReference').value);
+    const actor = window.getWmsUsername?.();
+    if (!actor) throw new Error('กรุณาเข้าสู่ระบบก่อนย้ายสินค้า');
+    plan = buildSlotMovePlan(source,destination,collectSlotMoveSelections(),fseMoveDate.value,actor,document.getElementById('fseMoveReference').value);
     if (editingSlot.version !== moveSourceVersion || (palletVersions.get(moveDestinationKey()) || 0) !== moveDestinationVersion)
       throw new Error('ข้อมูลเปลี่ยนระหว่างเตรียมย้าย กรุณาเปิดคำสั่งย้ายอีกครั้ง');
     palletWriteBusy = true;
