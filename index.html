@@ -3526,7 +3526,7 @@ const originalPalletLayouts = new Map(Object.entries(ZONE_SLOTS).map(([zone,slot
 const PALLET_ROW_SCALE_X = 0.9;
 const PALLET_ROW_MASKS = [];
 const PALLET_ROW_RACKS = [];
-function palletRowScale(zoneCode) { return COMPACT_PALLET_ZONES.has(zoneCode) ? PALLET_ROW_SCALE_X : 1; }
+function palletRowScale(zoneCode) { return zoneCode === 'U-1' ? 1.25 : COMPACT_PALLET_ZONES.has(zoneCode) ? PALLET_ROW_SCALE_X : 1; }
 function compactPalletRows(slotsByZone, pins) {
   COMPACT_PALLET_ZONES.forEach(zoneCode => {
     const slots = slotsByZone[zoneCode] || [];
@@ -3667,7 +3667,7 @@ ZONE_SLOTS.U.push({code:'U-30',leftPct:55.7+.65/2,topPct:uBottomBaseline-.95/2})
 
 function palletSlotHeight(zoneCode, slotCode) {
   if (COMPACT_PALLET_COLUMNS.has(zoneCode)) return .95 * PALLET_COLUMN_SCALE_Y;
-  if (zoneCode === 'U-1') return .815;
+  if (zoneCode === 'U-1') return .90;
   // These two CAD rows are closer than the standard pallet overlay height.
   if (zoneCode === 'U' && ['U-26','U-27','U-28','U-29'].includes(slotCode)) {
     return (ZONE_SLOTS.U.find(slot=>slot.code==='U-28').topPct - ZONE_SLOTS.U.find(slot=>slot.code==='U-26').topPct) * .9;
@@ -3695,8 +3695,8 @@ ZONE_SLOTS['M-1'].push(
 
 // Rack in the bay right of L-1. Fit five rows inside the original bay;
 // retain U1-01..12 codes so stock and QR identities stay put.
-const u1Columns = [45.60, 46.33, 47.06];
-const u1Rows = [49.547, 50.366, 51.185, 52.004, 52.823];
+const u1Columns = [45.56, 46.38, 47.20];
+const u1Rows = [49.20, 50.11, 51.02, 51.93, 52.84];
 ZONE_SLOTS['U-1'] = u1Rows.flatMap((topPct, row) =>
   u1Columns.map((leftPct, column) => ({
     code: `U1-${String(row * u1Columns.length + column + 1).padStart(2, '0')}`,
@@ -4855,7 +4855,7 @@ function renderOverviewSlotStatus() {
       const height = palletSlotHeight(zoneCode,s.code);
       // An inset outline cannot expand the subpixel-height U rows into each other.
       const overviewHeight = COMPACT_PALLET_COLUMNS.has(zoneCode) ? `height:${1.05 * PALLET_COLUMN_SCALE_Y}%;` : height < .95 ? `height:${height}%;box-sizing:border-box;border:0;outline:1px solid #334155;outline-offset:-1px;` : '';
-      html += `<div class="${cls}" style="left:${s.leftPct}%; top:${s.topPct}%; width:${(COMPACT_PALLET_ZONES.has(zoneCode) ? 0.70 : 0.72) * palletRowScale(zoneCode)}%;${overviewHeight}" title="${s.code}"></div>`;
+      html += `<div class="${cls}" style="left:${s.leftPct}%; top:${s.topPct}%; width:${(zoneCode === 'U-1' ? .65 : COMPACT_PALLET_ZONES.has(zoneCode) ? 0.70 : 0.72) * palletRowScale(zoneCode)}%;${overviewHeight}" title="${s.code}"></div>`;
     });
   });
   floorplanSlotStatus.innerHTML = html;
@@ -6113,7 +6113,7 @@ function renderWithdrawForm(i, item, remaining) {
   // the hint explains the withdrawal is being logged as history only.
   const maxAttr = remaining != null ? ` max="${remaining}"` : '';
   const hint = remaining != null
-    ? `เบิกได้ไม่เกิน ${escapeHtml(String(remaining))}${item.unit ? ' ' + escapeHtml(item.unit) : ''}`
+    ? `เบิกได้ไม่เกิน ${escapeHtml(new Intl.NumberFormat('en-US', { maximumFractionDigits: 20 }).format(remaining))}${item.unit ? ' ' + escapeHtml(item.unit) : ''}`
     : `ไม่ระบุยอดรับ · บันทึกเฉพาะประวัติการเบิก ไม่คำนวณคงเหลือ`;
   const parts = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const part = type => parts.find(p => p.type === type).value;

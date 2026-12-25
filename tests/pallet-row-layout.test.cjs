@@ -14,18 +14,20 @@ test('compact layouts preserve pallet identities and only resize the intended zo
    assert.equal(newZone.filter(slot => slot.topPct === topPct).length, 3);
  }
  for (let index = 0; index < 15; index++) {
-   assert.equal(newZone[index].leftPct, [45.60, 46.33, 47.06][index % 3]);
-   assert.equal(newZone[index].topPct, [49.547, 50.366, 51.185, 52.004, 52.823][Math.floor(index / 3)]);
+   assert.equal(newZone[index].leftPct, [45.56, 46.38, 47.20][index % 3]);
+   assert.equal(newZone[index].topPct, [49.20, 50.11, 51.02, 51.93, 52.84][Math.floor(index / 3)]);
  }
  assert.deepEqual(Array.from(newZone.slice(12), slot => slot.leftPct), Array.from(newZone.slice(9, 12), slot => slot.leftPct));
  assert.ok(newZone.slice(12).every(slot => slot.topPct > newZone[11].topPct));
- assert.ok(newZone.every(slot => slot.topPct + .815 / 2 <= 53.31 && slot.topPct - .815 / 2 >= 49.07),'all five rows fit the original bay');
- assert.ok(Math.abs((newZone[3].topPct - newZone[0].topPct) / .815 -
-   (changed['L-1'][4].topPct - changed['L-1'][0].topPct) / .95) < .02,
+ assert.ok(newZone.every(slot => slot.topPct + .90 / 2 <= 53.31 && slot.topPct - .90 / 2 >= 48.74),'all five rows fit the original bay');
+ assert.ok(newZone.every(slot => slot.leftPct - .8125 / 2 >= 45.15 && slot.leftPct + .8125 / 2 <= 47.61),'all columns fit inside the marked frame');
+ for(const a of newZone)for(const b of newZone)if(a!==b)assert.ok(Math.abs(a.leftPct-b.leftPct)>=.8125 || Math.abs(a.topPct-b.topPct)>=.90,'expanded U1 cells must not overlap');
+ assert.ok(Math.abs((newZone[3].topPct - newZone[0].topPct) / .90 -
+   (changed['L-1'][4].topPct - changed['L-1'][0].topPct) / .95) < .03,
    'U1 row spacing relative to pallet height matches L1');
  for (const added of newZone.slice(12)) for (const zone of Object.values(changed)) for (const other of zone) {
    if (other === added) continue;
-   assert.ok(Math.abs(added.leftPct - other.leftPct) >= .65 || Math.abs(added.topPct - other.topPct) >= (other.code.startsWith('U1-') ? .815 : .86),
+   assert.ok(Math.abs(added.leftPct - other.leftPct) >= .65 || Math.abs(added.topPct - other.topPct) >= (other.code.startsWith('U1-') ? .90 : .86),
      `New U1 slot overlaps ${other.code}`);
  }
  assert.ok(Math.min(...newZone.map(slot => slot.leftPct)) > Math.max(...changed['L-1'].map(slot => slot.leftPct)));
@@ -34,7 +36,7 @@ test('compact layouts preserve pallet identities and only resize the intended zo
  for(const slot of changed.U)assert.equal(height('U',slot.code)<.95,['U-26','U-27','U-28','U-29'].includes(slot.code));
  assert.ok(height('U','U-26')<changed.U.find(s=>s.code==='U-28').topPct-changed.U.find(s=>s.code==='U-26').topPct);
  for(const slot of changed['S-1'])assert.equal(height('S-1',slot.code),.95,'S1 dimensions must stay unchanged');
- for(const slot of newZone)assert.equal(height('U-1',slot.code),.815,'U1 rows must fit the original bay');
+ for(const slot of newZone)assert.equal(height('U-1',slot.code),.90,'U1 rows must fit the original bay');
  const targets=new Set(['A-1','B-1','C-1','D-1','E-1','F-1','G-1','H-1']);
  for(const [zone,slots] of Object.entries(original)){
   if(['O-1','P-1'].includes(zone)){

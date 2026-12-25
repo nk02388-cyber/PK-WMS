@@ -31,6 +31,11 @@ assert.match(ctx.fseItemsList.innerHTML, /26\/08\/2026<\/td>[^]*?sm-withdraw">�
 assert.match(ctx.fseItemsList.innerHTML, /02\/09\/2026<\/td>[^]*?sm-return">รับคืน/);
 assert.doesNotMatch(ctx.fseItemsList.innerHTML, /2026-08-04|เมื่อ 2026|<Tester>/);
 assert.match(ctx.renderWithdrawForm(0, items[0], 15), /list="fw-recent-0-by"/);
+for (const [qty, text] of [[1000,'1,000'],[12500,'12,500'],[1234.56789,'1,234.56789'],[0,'0']]) {
+  const form=ctx.renderWithdrawForm(0,{...items[0],unit:'ซอง'},qty);
+  assert.ok(form.includes(`เบิกได้ไม่เกิน ${text} ซอง`));
+  assert.ok(form.includes(`max="${qty}"`),'numeric input max retains its original value');
+}
 assert.match(ctx.renderReturnForm(0, items[0], 6), /list="fr-recent-0-reference"/);
 assert.equal(JSON.stringify(items), before, 'Rendering must not alter stored dates or quantities');
 items.push({ code: 'DATE-ONLY', receiveDate: '2026-09-01' }, { code: 'OLD' });
