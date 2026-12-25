@@ -85,7 +85,7 @@ test('compact layouts preserve pallet identities and only resize the intended zo
     assert.equal(find(code).topPct,find(neighbor).topPct);
    }
    for(const a of changed[zone])for(const b of changed[zone])if(a!==b)assert.ok(Math.abs(a.leftPct-b.leftPct)>=.65 || Math.abs(a.topPct-b.topPct)>=.95,'M1 cells must not overlap');
-   assert.match(html,/palletNo: 549,/);
+   assert.match(html,/palletNo: 553,/);
    continue;
   }
   if(zone==='S-1'){
@@ -115,11 +115,11 @@ test('compact layouts preserve pallet identities and only resize the intended zo
   const xs=[...new Set(changed[zone].map(s=>s.leftPct))].sort((a,b)=>a-b);
   for(let i=1;i<xs.length;i++)assert.ok(xs[i]-xs[i-1]>=.70*.9-1e-9,'cells must not overlap');
  }
- assert.equal(changed['T-1'].length,20);
- assert.deepEqual(Array.from(changed['T-1'],s=>s.code),Array.from({length:20},(_,i)=>`T1-${String(i+1).padStart(2,'0')}`));
+ assert.equal(changed['T-1'].length,24);
+ assert.deepEqual(Array.from(changed['T-1'],s=>s.code),Array.from({length:24},(_,i)=>`T1-${String(i+1).padStart(2,'0')}`));
  assert.equal(new Set(changed['T-1'].map(s=>s.leftPct)).size,2);
- assert.equal(new Set(changed['T-1'].map(s=>s.topPct)).size,10);
- for(let i=0;i<20;i++){
+ assert.equal(new Set(changed['T-1'].map(s=>s.topPct)).size,12);
+ for(let i=0;i<24;i++){
   assert.equal(changed['T-1'][i].leftPct,48.94+(i%2)*.727);
   assert.equal(changed['T-1'][i].topPct,i<2?36.39-((45.096-36.39)/8):36.39+Math.floor((i-2)/2)*((45.096-36.39)/8));
  }
@@ -127,6 +127,12 @@ test('compact layouts preserve pallet identities and only resize the intended zo
   const added=changed['T-1'][i],below=changed['T-1'][i+2];
   assert.equal(added.leftPct,below.leftPct);
   assert.ok(Math.abs(below.topPct-added.topPct-((45.096-36.39)/8))<1e-10);
+  for(const [zone,slots] of Object.entries(changed))for(const s of slots)if(s!==added)assert.ok(Math.abs(s.leftPct-added.leftPct)>=.65||Math.abs(s.topPct-added.topPct)>=.95,`new T1 cell overlaps ${zone}/${s.code}`);
+ }
+ for(let i=20;i<24;i++){
+  const added=changed['T-1'][i],above=changed['T-1'][i-2];
+  assert.equal(added.leftPct,above.leftPct);
+  assert.ok(Math.abs(added.topPct-above.topPct-((45.096-36.39)/8))<1e-10);
   for(const [zone,slots] of Object.entries(changed))for(const s of slots)if(s!==added)assert.ok(Math.abs(s.leftPct-added.leftPct)>=.65||Math.abs(s.topPct-added.topPct)>=.95,`new T1 cell overlaps ${zone}/${s.code}`);
  }
  assert.ok(changed['T-1'][0].leftPct<changed['T-1'][1].leftPct);

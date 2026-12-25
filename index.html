@@ -3598,12 +3598,12 @@ s1AlignedMiddle.forEach(slot => {
 // T-1 occupies the freed aisle at the right of the shortened old-building rows.
 // Number left-to-right from the new top row, then continue downward.
 const t1RowGap = (45.096 - 36.39) / 8;
-ZONE_SLOTS['T-1'] = Array.from({length:20}, (_, index) => ({
+ZONE_SLOTS['T-1'] = Array.from({length:24}, (_, index) => ({
   code:`T1-${String(index + 1).padStart(2, '0')}`,
   leftPct:48.94 + (index % 2) * 0.727,
   topPct:index<2 ? 36.39-t1RowGap : 36.39+Math.floor((index-2)/2)*t1RowGap,
 }));
-ZONE_PINS['T-1'] = {leftPct:49.3035, topPct:(36.39-t1RowGap+45.096)/2};
+ZONE_PINS['T-1'] = {leftPct:49.3035, topPct:(36.39-t1RowGap+45.096+2*t1RowGap)/2};
 
 // Zone U's right aisle has six positions, aligned with the six on the left.
 // Retain existing slot identities so their stock and history follow the same codes.
@@ -4616,7 +4616,7 @@ const AREA_BUILDINGS = [
     // in two buildings) and push the total to 548, nowhere near his stated 503 -- confirmed with
     // him this means "J-1" (matching every other "-1"-suffixed zone in this list).
     zones: ['A-1','B-1','C-1','D-1','E-1','F-1','G-1','H-1','I-1','J-1','K-1','L-1','M-1','N-1','O-1','P-1','Q-1','R-1','S-1','T-1','U','U-1'],
-    palletNo: 549, // Previous capacity of 537 plus 12 locations in U-1.
+    palletNo: 553, // Previous capacity of 549 plus four locations in T-1.
   },
   {
     key: 'new',
@@ -6116,7 +6116,7 @@ function renderWithdrawForm(i, item, remaining) {
   const today = `${part('year')}-${part('month')}-${part('day')}`;
   const recent = latestPalletMovements('withdraw');
   const recentHtml = ['qty','by','reference'].map(field => {
-    const values = [...new Set(recent.map(row => String(row[field] ?? '').trim()).filter(Boolean))].slice(0,5);
+    const values = [...new Set(recent.map(row => String(row[field] ?? '').trim()).filter(Boolean))].slice(0,10);
     return `<datalist id="fw-recent-${i}-${field}">${values.map(value => `<option value="${escapeHtml(value)}"></option>`).join('')}</datalist>`;
   }).join('');
   return `
@@ -6147,7 +6147,7 @@ function renderReturnForm(i, item, returnable) {
   const today = `${part('year')}-${part('month')}-${part('day')}`;
   const recent = latestPalletMovements('return');
   const recentHtml = ['qty','by','reference'].map(field => {
-    const values = [...new Set(recent.map(row => String(row[field] ?? '').trim()).filter(Boolean))].slice(0,5);
+    const values = [...new Set(recent.map(row => String(row[field] ?? '').trim()).filter(Boolean))].slice(0,10);
     return `<datalist id="fr-recent-${i}-${field}">${values.map(value => `<option value="${escapeHtml(value)}"></option>`).join('')}</datalist>`;
   }).join('');
   return `

@@ -132,6 +132,12 @@ async function serveFixture(route) {
             `Every pallet number in ${targetZone} is drawn`);
         }
       }
+      await zone.selectOption('T-1');
+      await page.waitForFunction(() => /^24 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
+      assert.deepEqual(await slot.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean)),
+        Array.from({ length: 24 }, (_, i) => `T1-${String(i + 1).padStart(2, '0')}`));
+      await slot.selectOption('T1-24');
+      await page.waitForFunction(() => /เลือก T1-24/.test(document.getElementById('warehouse3dStatus').textContent));
       await zone.selectOption('T');
       await page.waitForFunction(() => /^19 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
       await image();
