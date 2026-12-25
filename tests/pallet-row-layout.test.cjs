@@ -14,14 +14,16 @@ test('compact layouts preserve pallet identities and only resize the intended zo
    assert.equal(newZone.filter(slot => slot.topPct === topPct).length, 3);
  }
  for (let index = 0; index < 15; index++) {
-   assert.equal(newZone[index].leftPct, [45.56, 46.38, 47.20][index % 3]);
+   assert.equal(newZone[index].leftPct, [45.72, 46.38, 47.04][index % 3]);
    assert.equal(newZone[index].topPct, [49.20, 50.11, 51.02, 51.93, 52.84][Math.floor(index / 3)]);
  }
  assert.deepEqual(Array.from(newZone.slice(12), slot => slot.leftPct), Array.from(newZone.slice(9, 12), slot => slot.leftPct));
  assert.ok(newZone.slice(12).every(slot => slot.topPct > newZone[11].topPct));
  assert.ok(newZone.every(slot => slot.topPct + .90 / 2 <= 53.31 && slot.topPct - .90 / 2 >= 48.74),'all five rows fit the original bay');
- assert.ok(newZone.every(slot => slot.leftPct - .8125 / 2 >= 45.15 && slot.leftPct + .8125 / 2 <= 47.61),'all columns fit inside the marked frame');
- for(const a of newZone)for(const b of newZone)if(a!==b)assert.ok(Math.abs(a.leftPct-b.leftPct)>=.8125 || Math.abs(a.topPct-b.topPct)>=.90,'expanded U1 cells must not overlap');
+ assert.ok(newZone.every(slot => slot.leftPct - .65 / 2 >= 45.15 && slot.leftPct + .65 / 2 <= 47.61),'all columns fit inside the marked frame');
+ const scale=vm.runInNewContext('('+html.match(/function palletRowScale\([^]*?\}/)[0]+')',{COMPACT_PALLET_ZONES:new Set(),PALLET_ROW_SCALE_X:.9});
+ assert.equal(scale('U-1'),scale('L-1'),'U1 and L1 use the same pallet width');
+ for(const a of newZone)for(const b of newZone)if(a!==b)assert.ok(Math.abs(a.leftPct-b.leftPct)>=.65 || Math.abs(a.topPct-b.topPct)>=.90,'U1 cells must not overlap');
  assert.ok(Math.abs((newZone[3].topPct - newZone[0].topPct) / .90 -
    (changed['L-1'][4].topPct - changed['L-1'][0].topPct) / .95) < .03,
    'U1 row spacing relative to pallet height matches L1');

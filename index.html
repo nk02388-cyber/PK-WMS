@@ -3526,7 +3526,7 @@ const originalPalletLayouts = new Map(Object.entries(ZONE_SLOTS).map(([zone,slot
 const PALLET_ROW_SCALE_X = 0.9;
 const PALLET_ROW_MASKS = [];
 const PALLET_ROW_RACKS = [];
-function palletRowScale(zoneCode) { return zoneCode === 'U-1' ? 1.25 : COMPACT_PALLET_ZONES.has(zoneCode) ? PALLET_ROW_SCALE_X : 1; }
+function palletRowScale(zoneCode) { return COMPACT_PALLET_ZONES.has(zoneCode) ? PALLET_ROW_SCALE_X : 1; }
 function compactPalletRows(slotsByZone, pins) {
   COMPACT_PALLET_ZONES.forEach(zoneCode => {
     const slots = slotsByZone[zoneCode] || [];
@@ -3695,7 +3695,7 @@ ZONE_SLOTS['M-1'].push(
 
 // Rack in the bay right of L-1. Fit five rows inside the original bay;
 // retain U1-01..12 codes so stock and QR identities stay put.
-const u1Columns = [45.56, 46.38, 47.20];
+const u1Columns = [45.72, 46.38, 47.04];
 const u1Rows = [49.20, 50.11, 51.02, 51.93, 52.84];
 ZONE_SLOTS['U-1'] = u1Rows.flatMap((topPct, row) =>
   u1Columns.map((leftPct, column) => ({
