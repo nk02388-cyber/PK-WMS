@@ -926,6 +926,7 @@
     transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
   }
   .fse-item-row:hover { border-color: var(--text-muted); box-shadow: 0 3px 12px rgba(15,23,42,.07); }
+  .fse-item-row.search-target { outline: 2px solid var(--series-1, #2a78d6); outline-offset: -2px; }
   .fse-item-row.editing-item { background: rgba(42,120,214,.08); border-color: var(--series-1, #2a78d6); }
   .fse-item-lotno { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .fse-item-lotno.unknown::before { content: '-'; color: var(--text-secondary); }
@@ -5297,7 +5298,7 @@ function renderSearchMatches(matches, queryLabel, autoJump = true) {
   floorplanSearchMsg.className = 'floorplan-search-msg fs-multi';
   floorplanSearchMsg.hidden = false;
   const links = sortSearchMatchesFifo(matches).map((m, index) =>
-    `<button type="button" class="fs-jump" data-zone="${escapeHtml(m.zone)}" data-slot="${escapeHtml(m.slot)}">
+    `<button type="button" class="fs-jump" data-zone="${escapeHtml(m.zone)}" data-slot="${escapeHtml(m.slot)}" data-code="${escapeHtml(queryLabel)}" data-item-index="${Number.isInteger(m.itemIndex) ? m.itemIndex : ''}" data-lot="${escapeHtml(m.lotNo || '')}" data-receive-date="${escapeHtml(m.receiveDate || '')}">
       <span class="fs-fifo-number">${index + 1}</span>
       <span class="fs-fifo-date">${formatMovementDate(m.receiveDate) === '—' ? 'ไม่ระบุวันที่รับเข้า' : 'รับ ' + formatMovementDate(m.receiveDate)}</span>
       <span class="fs-fifo-slot">${escapeHtml(m.slot)}</span>
@@ -5371,8 +5372,33 @@ floorplanSearchMsg.addEventListener('click', (e) => {
   if (link) {
     jumpToSlot(link.dataset.zone, link.dataset.slot);
     openSlotEdit(link.dataset.zone, link.dataset.slot);
+    revealSearchedSlotItem(link);
   }
 });
+
+function revealSearchedSlotItem(link) {
+  const items = slotItemsFor(link.dataset.zone, link.dataset.slot);
+  const sameItem = item => item?.code === link.dataset.code
+    && (item.lotNo || '') === link.dataset.lot
+    && (item.receiveDate || '') === link.dataset.receiveDate;
+  const requestedIndex = Number(link.dataset.itemIndex);
+  const index = link.dataset.itemIndex !== '' && Number.isInteger(requestedIndex) && sameItem(items[requestedIndex])
+    ? requestedIndex : items.findIndex(sameItem);
+  if (index < 0) return;
+  requestAnimationFrame(() => {
+    if (editingSlot?.zone !== link.dataset.zone || editingSlot.slot !== link.dataset.slot) return;
+    const row = fseItemsList.querySelector(`.fse-item-row[data-item-index="${index}"]`);
+    if (!row) return;
+    const panelBounds = slotEditPanel.getBoundingClientRect();
+    const rowBounds = row.getBoundingClientRect();
+    const headerBottom = slotEditPanel.querySelector('.fse-head').getBoundingClientRect().bottom;
+    if (rowBounds.top < headerBottom + 8 || rowBounds.bottom > panelBounds.bottom - 8) {
+      const top = slotEditPanel.scrollTop + rowBounds.top - headerBottom - 8;
+      slotEditPanel.scrollTop = Math.max(0, top);
+    }
+    row.classList.add('search-target');
+  });
+}
 
 // ---------- Slot add/remove editing panel ----------
 // Clicking a position/slot button in the zoom viewer (a plain, non-drag click -- see
@@ -5386,12 +5412,12 @@ function rebuildItemToSlots() {
   Object.keys(SLOT_ITEMS).forEach(zoneCode => {
     const zoneSlots = SLOT_ITEMS[zoneCode];
     Object.keys(zoneSlots).forEach(slotCode => {
-      zoneSlots[slotCode].forEach(item => {
+      zoneSlots[slotCode].forEach((item, itemIndex) => {
         // Search only: retain every source item and its movement history on the pallet.
         const remaining = movementNumber(getRemainingQty(item));
         if (remaining == null || remaining <= 0) return;
         if (!ITEM_TO_SLOTS[item.code]) ITEM_TO_SLOTS[item.code] = [];
-        ITEM_TO_SLOTS[item.code].push({ zone: zoneCode, slot: slotCode, name: item.name, searchName:item.search_name || item.searchName || '', by:item.receivedBy || '', reference:item.receiveReference || '', receiveDate: item.receiveDate || '', lotNo: item.lotNo || '', remainingQty: remaining, unit: item.unit || '' });
+        ITEM_TO_SLOTS[item.code].push({ zone: zoneCode, slot: slotCode, itemIndex, name: item.name, searchName:item.search_name || item.searchName || '', by:item.receivedBy || '', reference:item.receiveReference || '', receiveDate: item.receiveDate || '', lotNo: item.lotNo || '', remainingQty: remaining, unit: item.unit || '' });
       });
     });
   });
@@ -5992,7 +6018,7 @@ function renderSlotEdit() {
           : editBtn + removeAction;
 
         return `
-        <div class="fse-item-row${withdrawOpenIndex === i ? ' withdrawing' : ''}${returnOpenIndex === i ? ' returning' : ''}${removeConfirmIndex === i ? ' removing' : ''}${editItemIndex === i ? ' editing-item' : ''}">
+        <div class="fse-item-row${withdrawOpenIndex === i ? ' withdrawing' : ''}${returnOpenIndex === i ? ' returning' : ''}${removeConfirmIndex === i ? ' removing' : ''}${editItemIndex === i ? ' editing-item' : ''}" data-item-index="${i}">
           <span class="fse-item-code">${escapeHtml(it.code)}</span>
           <span class="fse-item-name">${escapeHtml(it.name || '')}</span>
           ${lotNoCell}
@@ -6402,6 +6428,7 @@ function openSlotEdit(zoneCode, slotCode) {
   managementOpenIndex = null;
   removeConfirmIndex = null; // never carry an armed delete-confirmation over either
   slotEditPanel.hidden = false;
+  slotEditPanel.scrollTop = 0;
   renderSlotEdit();
   highlightEditingSlot();
   // the panel takes up viewport height, so the background/slot positions need to reflow once
