@@ -23,12 +23,29 @@
   const playScanSuccess = key => PKScanSound.success(key);
   const incomingViews={receive:$('incomingReceiveTitle').closest('.incoming-step'),putaway:$('incomingPutawayTitle').closest('.incoming-step'),history:$('incomingHistoryPanel'),ledger:$('incomingLedgerPanel')};
   let ledgerRows=[],ledgerGeneration=0,ledgerLoaded=false;
+  function summarizeIncomingLedger(rows) {
+    const groups=new Map();
+    for(const row of rows){
+      const key=JSON.stringify([row.receiving_no,row.product_code,row.lot_no,row.unit,row.received_on,row.received_time,row.supplier_name,row.received_by]);
+      if(!groups.has(key))groups.set(key,{...row,quantity:0,palletCount:0,storedCount:0,locations:[]});
+      const group=groups.get(key);
+      group.quantity=Number((group.quantity+Number(row.quantity)).toFixed(3));
+      group.palletCount++;
+      if(row.status==='stored'){
+        group.storedCount++;
+        const location=`${row.zone}/${row.slot_code}`;
+        if(!group.locations.includes(location))group.locations.push(location);
+      }
+    }
+    return [...groups.values()];
+  }
   function renderIncomingLedger() {
     const query=$('incomingLedgerQuery').value.trim().toLowerCase(),from=$('incomingLedgerFrom').value,to=$('incomingLedgerTo').value;
     if(from&&to&&from>to){$('incomingLedgerRows').replaceChildren();status('incomingLedgerStatus','วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด',true);return;}
-    const shown=ledgerRows.filter(row=>(!from||row.received_on>=from)&&(!to||row.received_on<=to)&&(!query||[row.receiving_no,row.product_code,row.product_name,row.supplier_name,row.lot_no,row.received_by].some(value=>String(value||'').toLowerCase().includes(query))));
-    $('incomingLedgerRows').innerHTML=shown.map(row=>`<tr><td>${esc(WmsDates.date(row.received_on))}</td><td>${esc(row.received_time||'—')}</td><td>${esc(row.receiving_no)}</td><td>${esc(labelSequence(row))}</td><td>${esc(row.product_code)}</td><td>${esc(row.product_name)}</td><td>${esc(number(row.quantity))}</td><td>${esc(row.unit)}</td><td>${esc(row.lot_no||'—')}</td><td>${esc(row.supplier_name)}</td><td>${esc(row.received_by||'—')}</td><td>${row.status==='stored'?'จัดเก็บแล้ว':'รอจัดเก็บ'}</td><td>${row.status==='stored'?esc(`${row.zone}/${row.slot_code}`):'—'}</td></tr>`).join('');
-    status('incomingLedgerStatus',`แสดง ${number(shown.length)} จาก ${number(ledgerRows.length)} ป้ายพาเลท${shown.length?'':' · ไม่พบรายการ'}`);
+    const groups=summarizeIncomingLedger(ledgerRows);
+    const shown=groups.filter(row=>(!from||row.received_on>=from)&&(!to||row.received_on<=to)&&(!query||[row.receiving_no,row.product_code,row.product_name,row.supplier_name,row.lot_no,row.received_by].some(value=>String(value||'').toLowerCase().includes(query))));
+    $('incomingLedgerRows').innerHTML=shown.map(row=>`<tr><td>${esc(WmsDates.date(row.received_on))}</td><td>${esc(row.received_time||'—')}</td><td>${esc(row.receiving_no)}</td><td>${number(row.palletCount)}</td><td>${esc(row.product_code)}</td><td>${esc(row.product_name)}</td><td>${esc(number(row.quantity))}</td><td>${esc(row.unit)}</td><td>${esc(row.lot_no||'—')}</td><td>${esc(row.supplier_name)}</td><td>${esc(row.received_by||'—')}</td><td>${row.storedCount===row.palletCount?'จัดเก็บแล้ว':row.storedCount?`จัดเก็บแล้ว ${number(row.storedCount)}/${number(row.palletCount)} พาเลท`:'รอจัดเก็บ'}</td><td>${esc(row.locations.join(', ')||'—')}</td></tr>`).join('');
+    status('incomingLedgerStatus',`แสดง ${number(shown.length)} จาก ${number(groups.length)} รายการสินค้า · รวม ${number(shown.reduce((sum,row)=>sum+row.palletCount,0))} ป้ายพาเลท${shown.length?'':' · ไม่พบรายการ'}`);
   }
   async function refreshIncomingLedger() {
     const generation=++ledgerGeneration,actor=window.getWmsUsername?.();
