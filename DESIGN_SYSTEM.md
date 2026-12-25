@@ -202,3 +202,5 @@ Selecting a 3D pallet opens the existing floorplan slot editor below the scene, 
 Zone U is outlined as a translucent room in the 3D overview and focused zone view. Its front-right opening joins the existing cross-building passage. The room is visual only and does not change pallet geometry or hit targets. Packaging category icons are omitted from pallet tops; position labels and age colors remain visible.
 
 Zone T uses a two-level rack drawing with uprights and beams for its 19 existing positions. A colored package rests on the rack when a position is occupied; the rack bay stays selectable when empty. This is a visual representation of the current positions, not additional storage levels or inventory records. Zone T-1 retains its existing pallet appearance.
+
+Mouse dragging a stocked pallet in the 2D zone view opens the existing transfer form with the destination and all source items selected. The user reviews quantities and confirms through the versioned transfer workflow. A click opens details, dropping outside a cell cancels, and touch retains map panning and pinch zoom.
