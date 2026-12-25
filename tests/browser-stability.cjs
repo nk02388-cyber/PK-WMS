@@ -38,6 +38,11 @@ const root=path.resolve(__dirname,'..');
     const slot=m1.find(s=>s.code===code);assert.ok(slot&&slot.rect.width>0&&slot.rect.height>0);
    }
    await page.screenshot({path:`work/m1-layout-${viewport.width}.png`});
+   await page.evaluate(()=>openZoomModal('U-1'));await page.waitForTimeout(150);
+   assert.deepEqual(await page.locator('.zoom-slot').evaluateAll(nodes=>nodes.map(node=>node.dataset.slot)),Array.from({length:15},(_,i)=>`U1-${String(i+1).padStart(2,'0')}`));
+   await page.screenshot({path:`work/u1-layout-${viewport.width}.png`});
+   await page.locator('.zoom-slot[data-slot="U1-15"]').click();
+   assert.match(await page.locator('#floorplanSlotEdit').innerText(),/ตำแหน่ง U1-15/);
    await page.evaluate(()=>openZoomModal('T-1'));await page.waitForTimeout(150);assert.equal(await page.locator('.zoom-slot').count(),24);await page.screenshot({path:`work/t1-layout-${viewport.width}.png`});
    await page.locator('.zoom-slot[data-slot="T1-24"]').click();
    assert.match(await page.locator('#floorplanSlotEdit').innerText(),/ตำแหน่ง T1-24/);

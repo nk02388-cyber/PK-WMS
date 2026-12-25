@@ -194,9 +194,9 @@ async function serveFixture(route) {
         await pane.screenshot({ path: path.join(outDir, `room-U-${width}.png`), style: screenshotStyle });
       }
       await zone.selectOption('U-1');
-      await page.waitForFunction(() => /^12 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
+      await page.waitForFunction(() => /^15 ตำแหน่ง/.test(document.getElementById('warehouse3dStatus').textContent));
       assert.deepEqual(await slot.locator('option').evaluateAll(options => options.map(option => option.value).filter(Boolean)),
-        Array.from({ length: 12 }, (_, i) => `U1-${String(i + 1).padStart(2, '0')}`));
+        Array.from({ length: 15 }, (_, i) => `U1-${String(i + 1).padStart(2, '0')}`));
       await page.evaluate(() => {
         SLOT_ITEMS['U-1'] = { 'U1-12': [
           { code: 'SKU-01', name: 'ขวดบรรจุภัณฑ์สำหรับทดสอบชื่อสินค้าที่ยาวบนหน้าจอมือถือ <ตัวอย่าง>', lotNo: 'LOT-A', qty: 2000, remainingQty: 1234.5, unit: 'ชิ้น' },

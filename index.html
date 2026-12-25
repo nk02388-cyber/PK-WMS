@@ -3664,6 +3664,7 @@ ZONE_SLOTS.U.push({code:'U-30',leftPct:55.7+.65/2,topPct:uBottomBaseline-.95/2})
 
 function palletSlotHeight(zoneCode, slotCode) {
   if (COMPACT_PALLET_COLUMNS.has(zoneCode)) return .95 * PALLET_COLUMN_SCALE_Y;
+  if (zoneCode === 'U-1') return .815;
   // These two CAD rows are closer than the standard pallet overlay height.
   if (zoneCode === 'U' && ['U-26','U-27','U-28','U-29'].includes(slotCode)) {
     return (ZONE_SLOTS.U.find(slot=>slot.code==='U-28').topPct - ZONE_SLOTS.U.find(slot=>slot.code==='U-26').topPct) * .9;
@@ -3689,9 +3690,10 @@ ZONE_SLOTS['M-1'].push(
   {code:'M1-26', leftPct:m1Left, topPct:m1OriginalSlots.find(slot => slot.code === 'M1-21').topPct},
 );
 
-// New rack in the empty bay immediately to the right of L-1, numbered row by row.
+// Rack in the bay right of L-1. Fit five rows inside the original bay;
+// retain U1-01..12 codes so stock and QR identities stay put.
 const u1Columns = [45.60, 46.33, 47.06];
-const u1Rows = [49.547, 50.645, 51.743, 52.822];
+const u1Rows = [49.547, 50.366, 51.185, 52.004, 52.823];
 ZONE_SLOTS['U-1'] = u1Rows.flatMap((topPct, row) =>
   u1Columns.map((leftPct, column) => ({
     code: `U1-${String(row * u1Columns.length + column + 1).padStart(2, '0')}`,
@@ -3699,7 +3701,7 @@ ZONE_SLOTS['U-1'] = u1Rows.flatMap((topPct, row) =>
     topPct,
   }))
 );
-ZONE_PINS['U-1'] = { leftPct: u1Columns[1], topPct: (u1Rows[1] + u1Rows[2]) / 2 };
+ZONE_PINS['U-1'] = { leftPct: u1Columns[1], topPct: (u1Rows[0] + u1Rows.at(-1)) / 2 };
 
 const UPDATED_PALLET_ZONES = Object.keys(ZONE_SLOTS).filter(zone=>JSON.stringify(ZONE_SLOTS[zone])!==originalPalletLayouts.get(zone));
 const pinnedZones = zoneEntries.filter(([z]) => ZONE_PINS[z]);
@@ -4616,7 +4618,7 @@ const AREA_BUILDINGS = [
     // in two buildings) and push the total to 548, nowhere near his stated 503 -- confirmed with
     // him this means "J-1" (matching every other "-1"-suffixed zone in this list).
     zones: ['A-1','B-1','C-1','D-1','E-1','F-1','G-1','H-1','I-1','J-1','K-1','L-1','M-1','N-1','O-1','P-1','Q-1','R-1','S-1','T-1','U','U-1'],
-    palletNo: 553, // Previous capacity of 549 plus four locations in T-1.
+    palletNo: 556, // Previous capacity of 553 plus three locations in U-1.
   },
   {
     key: 'new',
