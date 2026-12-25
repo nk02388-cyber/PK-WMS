@@ -41,7 +41,7 @@ async function backend(path, key, init = {}) {
 const validUsername = (name) => typeof name === 'string' && /^[a-z][a-z0-9._-]{2,31}$/i.test(name);
 const validPassword = (value) => typeof value === 'string' && value.length >= 8 && value.length <= 128;
 const validPin = (pin) => typeof pin === 'string' && /^[0-9]{6}$/.test(pin);
-const menus = new Set(['stock','incoming','floorplan','product-history','reorder','bompk','bom-plan','reconcile','cycle-counts','scrap','print-labels','daily-receive','daily-issue','receipt-plan','audit']);
+const menus = new Set(['stock','incoming','floorplan','product-history','reorder','bompk','bom-plan','reconcile','cycle-counts','scrap','print-labels','daily-receive','daily-issue','receipt-plan','warehouse-operations','audit']);
 const validMenus = (value) => Array.isArray(value) && value.length > 0 && value.length <= menus.size
   && value.every(menu => typeof menu === 'string' && menus.has(menu))
   && new Set(value).size === value.length;

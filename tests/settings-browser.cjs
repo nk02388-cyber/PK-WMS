@@ -31,6 +31,11 @@ const selectedMenus=page=>page.locator('#accountCreateForm input[name=menu_acces
  await page.screenshot({path:'work/settings-'+width+'.png'});assert.equal(lists,1);
  if(width<1024){await page.mouse.wheel(0,1400);await page.waitForTimeout(300);}
  const worker=page.locator('.account-user').filter({has:page.getByText('Worker',{exact:true})});
+ await worker.getByRole('button',{name:'สิทธิ์เมนู'}).click();
+ await worker.locator('input[value="warehouse-operations"]').check();
+ await worker.getByRole('button',{name:'บันทึกสิทธิ์'}).click();
+ await page.waitForFunction(()=>document.querySelector('#accountManageMessage').textContent.includes('บันทึกสิทธิ์ของ Worker แล้ว'));
+ assert.deepEqual(actions.filter(a=>a.action==='set_menu_access').at(-1).menu_access,['stock','warehouse-operations']);
  const pinButton=worker.getByRole('button',{name:'เปลี่ยน PIN',exact:true}); if(width<1024){const b=await pinButton.boundingBox();await page.mouse.click(b.x+b.width/2,b.y+b.height/2);}else await pinButton.click();
  const fields=worker.locator('.account-credential-editor input');await fields.nth(0).fill('000456');await fields.nth(1).fill('000457');await worker.getByRole('button',{name:'บันทึก',exact:true}).click();
  assert.equal(actions.filter(a=>a.action==='set_credential').length,0);

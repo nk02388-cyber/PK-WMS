@@ -55,6 +55,17 @@ const id = '22222222-2222-4222-8222-222222222222';
 const permissions = await handler(request('set_menu_access', { id, menu_access: ['incoming','floorplan'] }));
 assert.equal(permissions.status, 200);
 assert.deepEqual(calls.filter(call => call.path === '/rest/v1/app_users' && call.method === 'PATCH').at(-1)?.body.menu_access, ['incoming','floorplan']);
+const operationsPermissions = await handler(request('set_menu_access', { id, menu_access: ['stock','warehouse-operations'] }));
+assert.equal(operationsPermissions.status, 200);
+assert.deepEqual(calls.filter(call => call.path === '/rest/v1/app_users' && call.method === 'PATCH').at(-1)?.body.menu_access, ['stock','warehouse-operations']);
+const html = await fs.readFile(new URL('../index.html', import.meta.url), 'utf8');
+const allUiMenus = [...html.matchAll(/<button\b[^>]*class="tab-btn[^"]*"[^>]*data-tab="([^"]+)"[^>]*>/g)]
+  .filter(([tag]) => !tag.includes('data-menu-access=') && !tag.includes('data-admin-only='))
+  .map(([, key]) => key);
+assert.ok(allUiMenus.includes('warehouse-operations'));
+const allPermissions = await handler(request('set_menu_access', { id, menu_access: allUiMenus }));
+assert.equal(allPermissions.status, 200);
+assert.deepEqual(calls.filter(call => call.path === '/rest/v1/app_users' && call.method === 'PATCH').at(-1)?.body.menu_access, allUiMenus);
 assert.equal((await handler(request('set_menu_access', { id, menu_access: ['unknown'] }))).status, 400);
 assert.equal((await handler(request('set_menu_access', { id, menu_access: ['stock','stock'] }))).status, 400);
 assert.equal((await handler(request('set_menu_access', { id, menu_access: [] }))).status, 400);
