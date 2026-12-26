@@ -1,0 +1,55 @@
+#incomingDispatchDialog {
+  box-sizing: border-box; width: min(760px, calc(100vw - 32px)); max-height: 90dvh;
+  overflow: auto; padding: 24px; border: 1px solid var(--border); border-radius: 16px;
+  background: var(--surface-1); color: var(--text-primary); font-family: Tahoma, sans-serif;
+  font-size: 14px; line-height: 1.6; box-shadow: 0 20px 64px rgb(0 0 0 / 24%);
+}
+#incomingDispatchDialog::backdrop { background: rgb(10 25 35 / 55%); }
+#incomingDispatchDialog [hidden] { display: none !important; }
+#incomingDispatchDialog * { box-sizing: border-box; }
+#incomingDispatchDialog p { margin: 0; }
+#incomingDispatchDialog h2 { margin: 0; font-size: 22px; line-height: 1.4; }
+#incomingDispatchDialog h3 { margin: 4px 0 0; font-size: 15px; }
+#incomingDispatchDialog .dispatch-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+#incomingDispatchDialog .dispatch-eyebrow { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+#incomingDispatchDialog .dispatch-receipt { margin-top: 6px; font-weight: 700; overflow-wrap: anywhere; }
+#incomingDispatchDialog .dispatch-product { margin: 20px 0 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+#incomingDispatchDialog .dispatch-product strong { font-size: 14px; }
+#incomingDispatchDialog .dispatch-product p { color: var(--text-secondary); overflow-wrap: anywhere; margin-top: 4px; }
+#incomingDispatchDialog .dispatch-balances { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 0 0 24px; gap: 8px; }
+#incomingDispatchDialog .dispatch-balances > div { padding: 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px; min-width: 0; }
+#incomingDispatchDialog dt { color: var(--text-secondary); font-size: 12px; }
+#incomingDispatchDialog dd { margin: 4px 0 0; font-size: 21px; font-weight: 700; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#incomingDispatchDialog dd small { font-size: 12px; font-weight: 400; }
+#incomingDispatchDialog .dispatch-balances .dispatch-balance-remaining { background: var(--series-1-wash); border-color: var(--series-1); }
+#incomingDispatchDialog .dispatch-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+#incomingDispatchDialog .dispatch-field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+#incomingDispatchDialog .dispatch-wide { grid-column: 1 / -1; }
+#incomingDispatchDialog label { font-weight: 700; font-size: 13px; }
+#incomingDispatchDialog :is(input,select) { width: 100%; min-width: 0; height: 48px; padding: 10px 12px; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; color: var(--text-primary); font: inherit; }
+#incomingDispatchDialog input[readonly] { background: var(--surface-2); color: var(--text-secondary); }
+#incomingDispatchDialog :is(.dispatch-help,.dispatch-field small) { font-size: 12px; color: var(--text-secondary); }
+#incomingDispatchDialog .dispatch-empty { padding: 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; }
+#incomingDispatchDialog .dispatch-preview { padding: 12px; background: var(--series-1-wash); border-radius: 8px; font-weight: 700; }
+#incomingDispatchDialog .dispatch-recorder { color: var(--text-secondary); font-size: 12px; display: flex; gap: 6px; flex-wrap: wrap; }
+#incomingDispatchDialog .dispatch-recorder span { margin-left: auto; }
+#incomingDispatchDialog #dispatchStatus:empty { display: none; }
+#incomingDispatchDialog #dispatchStatus { padding: 12px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+#incomingDispatchDialog .dispatch-actions { display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border); padding-top: 16px; }
+#incomingDispatchDialog button { min-height: 44px; padding: 10px 18px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-1); color: var(--text-primary); font: inherit; font-weight: 700; cursor: pointer; }
+#incomingDispatchDialog button.dispatch-primary { background: var(--series-1); color: var(--on-accent); border-color: var(--series-1); }
+#incomingDispatchDialog button:disabled { opacity: .55; cursor: not-allowed; }
+#incomingDispatchDialog .dispatch-close { min-width: 44px; padding: 4px 10px; font-size: 24px; line-height: 1; flex-shrink: 0; }
+#incomingDispatchDialog :is(button,input,select,summary):focus-visible { outline: 3px solid var(--focus-ring, var(--series-1)); outline-offset: 3px; }
+#incomingDispatchDialog .dispatch-history { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 8px; }
+#incomingDispatchDialog summary { cursor: pointer; min-height: 44px; padding: 10px 0; font-weight: 700; }
+#incomingDispatchDialog .dispatch-history article { padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; overflow-wrap: anywhere; }
+@media(max-width: 600px) {
+  #incomingDispatchDialog { width: calc(100vw - 16px); max-height: 94dvh; padding: 16px; }
+  #incomingDispatchDialog .dispatch-form { grid-template-columns: minmax(0,1fr); }
+  #incomingDispatchDialog :is(input,select) { font-size: 16px; }
+  #incomingDispatchDialog .dispatch-balances > div { padding: 8px; }
+  #incomingDispatchDialog dd { font-size: 18px; }
+  #incomingDispatchDialog .dispatch-recorder span { margin-left: 0; width: 100%; }
+  #incomingDispatchDialog .dispatch-actions button { flex: 1; padding-inline: 10px; }
+}
