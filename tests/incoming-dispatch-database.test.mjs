@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {pathToFileURL} from 'node:url';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+const root=path.resolve(import.meta.dirname,'..'),runtime=path.resolve(root,'../pg-testing');
+const require=createRequire(path.join(runtime,'package.json'));
+const {default:EmbeddedPostgres}=await import(pathToFileURL(require.resolve('embedded-postgres'))),{Client}=require('pg');
+const server=new EmbeddedPostgres({databaseDir:path.join(root,'work','dispatch-pg-'+Date.now()),user:'postgres',password:'local-test-only',port:55443,persistent:true,authMethod:'scram-sha-256',initdbFlags:['--encoding=UTF8','--locale=C'],postgresFlags:['-c','listen_addresses=127.0.0.1'],onLog:()=>{},onError:()=>{}});
+try{await server.initialise();await server.start();const c=new Client({host:'127.0.0.1',port:55443,user:'postgres',password:'local-test-only',database:'postgres'});await c.connect();
+try{
+await c.query(`create role anon;create role authenticated;create schema auth;create function auth.uid() returns uuid language sql as $$select '00000000-0000-4000-8000-000000000001'::uuid$$;
+create table app_users(id uuid,username text,active boolean);insert into app_users values(auth.uid(),'Login User',true);
+create function public.has_menu_access(text) returns boolean language sql as $$select coalesce(current_setting('test.allowed',true),'yes')<>'no'$$;
+create table public.pallet_slots(zone text,slot_code text,items jsonb not null default '[]',occupied boolean,version bigint default 1,updated_at timestamptz default now(),primary key(zone,slot_code));`);
+await c.query(await fs.readFile(path.join(root,'supabase-incoming.sql'),'utf8'));
+await c.query(await fs.readFile(path.join(root,'supabase/migrations/20261226040000_incoming_dispatch.sql'),'utf8'));
+const tags=(await c.query(`insert into incoming_pallets(request_id,receiving_no,running_no,supplier_name,product_code,product_name,lot_no,unit,quantity,received_on,received_by) select gen_random_uuid(),'RECEIPT',n,'Supplier','SKU','Product','PO-1','ชิ้น',100,'2026-01-01','Receiver' from generate_series(1,4)n returning id`)).rows.map(r=>r.id);
+const call=(id,kind,q,key=null,request=crypto.randomUUID())=>c.query(`select public.record_incoming_dispatch($1,$2,$3,'2026-01-02','L1','DOC',$4,$5) result`,[id,kind,q,key,request]);
+const request=crypto.randomUUID();await call(tags[0],'direct',20,null,request);await call(tags[0],'direct',20,null,request);
+assert.equal((await c.query('select issued_quantity from incoming_pallets where id=$1',[tags[0]])).rows[0].issued_quantity,'20.000');
+assert.equal((await c.query('select count(*) from pallet_slots')).rows[0].count,'0','direct issue never invents pallet stock');
+await assert.rejects(()=>call(tags[0],'direct',81),/QUANTITY/);
+await assert.rejects(()=>call(tags[0],'direct','NaN'),/QUANTITY/);
+await c.query(`select set_config('test.allowed','no',false)`);await assert.rejects(()=>call(tags[0],'direct',1),/FORBIDDEN/);await c.query(`select set_config('test.allowed','yes',false)`);
+await c.query(`select putaway_incoming_pallet($1,'U-1','U1-01','Store User')`,[tags[0]]);
+assert.equal((await c.query(`select items->0->>'qty' qty from pallet_slots where slot_code='U1-01'`)).rows[0].qty,'80.000');
+await assert.rejects(()=>call(tags[0],'direct',1),/CLOSED/);
+await call(tags[1],'direct',100);assert.equal((await c.query('select status from incoming_pallets where id=$1',[tags[1]])).rows[0].status,'issued');
+await assert.rejects(()=>c.query(`select putaway_incoming_pallet($1,'U-1','U1-02','X')`,[tags[1]]),/ALREADY_STORED/);
+await c.query(`insert into pallet_slots values('A','A-01','[{"code":"SKU","unit":"ชิ้น","lotNo":"PO-1","receiveReference":"RECEIPT","withdrawals":[{"date":"2026-01-02","qty":10,"unit":"ชิ้น","by":"L5","reference":"OLD-DOC","recordedAt":"2026-01-02T08:00:00Z"}]}]',true,1,now())`);
+const before=(await c.query(`select items from pallet_slots where zone='A'`)).rows[0].items;
+const candidate=(await c.query('select incoming_issue_candidates($1) candidates',[tags[2]])).rows[0].candidates[0];
+await call(tags[2],'link',6,candidate.key);await assert.rejects(()=>call(tags[3],'link',5,candidate.key),/LINK_STALE/);await call(tags[3],'link',4,candidate.key);
+assert.deepEqual((await c.query(`select items from pallet_slots where zone='A'`)).rows[0].items,before,'linking never debits stock or appends a second withdrawal');
+const links=(await c.query(`select quantity,department,document_no,actor_name from incoming_dispatches where kind='link'`)).rows;
+assert.equal(links.length,2);for(const row of links){assert.equal(row.department,'L5');assert.equal(row.document_no,'OLD-DOC');assert.equal(row.actor_name,'Login User');}
+assert.equal((await c.query('select incoming_issue_candidates($1) candidates',[tags[2]])).rows[0].candidates.length,0);
+await c.query('set role anon');await assert.rejects(()=>c.query('select incoming_issue_candidates($1)',[tags[2]]),/permission denied/);await c.query('reset role');
+console.log('PASS dispatch PostgreSQL: partial/full direct, remaining-only putaway, Login actor, retry idempotency, auth denial, shared evidence allocation and no duplicate stock debit');
+}finally{await c.end();}}finally{await server.stop();}

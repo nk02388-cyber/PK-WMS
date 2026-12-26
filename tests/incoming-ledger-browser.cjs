@@ -44,6 +44,25 @@ const root=path.resolve(__dirname,'..');
   assert.equal(await page.locator('#incomingLedgerRows tr').count(),0,'failed loads never show partial results');
   await page.evaluate(()=>window.dispatchEvent(new Event('wms:account-changed')));
   assert.equal(await page.locator('#incomingLedgerRows tr').count(),0);
+  await page.evaluate(()=>{
+   document.getElementById('incomingList').innerHTML='<button data-dispatch-tag="tag-qa">บันทึกจ่ายแล้ว</button>';
+   window.dispatchCalls=[];
+   supabaseClient={from:table=>{const q={select(){return q;},eq(){return q;},single:async()=>({data:{id:'tag-qa',quantity:100,issued_quantity:20,status:'pending',receiving_no:'QA',product_code:'SKU',product_name:'Fixture',unit:'ชิ้น',received_on:'2026-01-01'}}),order:async()=>({data:[]})};return q;},rpc:async(name,args)=>name==='incoming_issue_candidates'?{data:[{key:'existing',date:'2026-01-02',zone:'A',slot:'A-01',department:'L5',reference:'OLD',available:8}]}:(dispatchCalls.push(args),{error:{message:'fixture retry'}})};
+  });
+  await page.evaluate(()=>document.querySelector('[data-dispatch-tag]').click());
+  await page.locator('#dispatchForm').waitFor();
+  await page.locator('#dispatchQuantity').fill('20');await page.locator('#dispatchDepartment').fill('L1');await page.locator('#dispatchReference').fill('DIRECT');
+  await page.locator('#dispatchSave').click();await page.getByText('บันทึกไม่ได้: fixture retry',{exact:true}).waitFor();
+  await page.locator('#dispatchSave').click();await page.getByText('บันทึกไม่ได้: fixture retry',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>dispatchCalls[0].p_request_id===dispatchCalls[1].p_request_id),true,'retries reuse the request id');
+  await page.locator('#dispatchMode').selectOption('link');await page.locator('#dispatchLink').selectOption('existing');
+  assert.equal(await page.locator('#dispatchDepartment').inputValue(),'L5');
+  assert.equal(await page.locator('#dispatchReference').inputValue(),'OLD');
+  await page.locator('#dispatchQuantity').fill('7');await page.locator('#dispatchSave').click();await page.getByText('บันทึกไม่ได้: fixture retry',{exact:true}).waitFor();
+  assert.equal(await page.evaluate(()=>dispatchCalls.at(-1).p_link_key),'existing');
+  assert.equal(await page.evaluate(()=>Object.hasOwn(dispatchCalls.at(-1),'p_actor')),false,'server derives actor from Login');
+  await page.evaluate(()=>window.dispatchEvent(new Event('wms:account-changed')));
+  assert.equal(await page.locator('#incomingDispatchDialog').isVisible(),false);
   console.log('PASS incoming ledger fourth tab, complete pagination, PO/date filters, escaped text and failure/account reset '+width);
   await page.close();
  }}finally{await browser.close();}

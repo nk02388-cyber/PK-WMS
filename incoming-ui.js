@@ -27,10 +27,12 @@
     const groups=new Map();
     for(const row of rows){
       const key=JSON.stringify([row.receiving_no,row.product_code,row.lot_no,row.unit,row.received_on,row.received_time,row.supplier_name,row.received_by]);
-      if(!groups.has(key))groups.set(key,{...row,quantity:0,palletCount:0,storedCount:0,locations:[]});
+      if(!groups.has(key))groups.set(key,{...row,quantity:0,palletCount:0,storedCount:0,issuedTotal:0,pendingTotal:0,locations:[]});
       const group=groups.get(key);
       group.quantity=Number((group.quantity+Number(row.quantity)).toFixed(3));
       group.palletCount++;
+      group.issuedTotal+=Number(row.issued_quantity||0);
+      if(row.status==='pending')group.pendingTotal+=Number(row.quantity)-Number(row.issued_quantity||0);
       if(row.status==='stored'){
         group.storedCount++;
         const location=`${row.zone}/${row.slot_code}`;
@@ -44,7 +46,7 @@
     if(from&&to&&from>to){$('incomingLedgerRows').replaceChildren();status('incomingLedgerStatus','วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด',true);return;}
     const groups=summarizeIncomingLedger(ledgerRows);
     const shown=groups.filter(row=>(!from||row.received_on>=from)&&(!to||row.received_on<=to)&&(!query||[row.receiving_no,row.product_code,row.product_name,row.supplier_name,row.lot_no,row.received_by].some(value=>String(value||'').toLowerCase().includes(query))));
-    $('incomingLedgerRows').innerHTML=shown.map(row=>`<tr><td>${esc(WmsDates.date(row.received_on))}</td><td>${esc(row.received_time||'—')}</td><td>${esc(row.receiving_no)}</td><td>${number(row.palletCount)}</td><td>${esc(row.product_code)}</td><td>${esc(row.product_name)}</td><td>${esc(number(row.quantity))}</td><td>${esc(row.unit)}</td><td>${esc(row.lot_no||'—')}</td><td>${esc(row.supplier_name)}</td><td>${esc(row.received_by||'—')}</td><td>${row.storedCount===row.palletCount?'จัดเก็บแล้ว':row.storedCount?`จัดเก็บแล้ว ${number(row.storedCount)}/${number(row.palletCount)} พาเลท`:'รอจัดเก็บ'}</td><td>${esc(row.locations.join(', ')||'—')}</td></tr>`).join('');
+    $('incomingLedgerRows').innerHTML=shown.map(row=>`<tr><td>${esc(WmsDates.date(row.received_on))}</td><td>${esc(row.received_time||'—')}</td><td>${esc(row.receiving_no)}</td><td>${number(row.palletCount)}</td><td>${esc(row.product_code)}</td><td>${esc(row.product_name)}</td><td>${esc(number(row.quantity))}<br><small>จ่าย/เชื่อม ${number(row.issuedTotal)} · รอจัดเก็บ ${number(row.pendingTotal)}</small></td><td>${esc(row.unit)}</td><td>${esc(row.lot_no||'—')}</td><td>${esc(row.supplier_name)}</td><td>${esc(row.received_by||'—')}</td><td>${row.issuedTotal===row.quantity?'จ่ายครบแล้ว':row.pendingTotal===0?'ปิดงานแล้ว':row.storedCount===row.palletCount?'จัดเก็บแล้ว':row.storedCount?`จัดเก็บแล้ว ${number(row.storedCount)}/${number(row.palletCount)} พาเลท`:'รอจัดเก็บ'}</td><td>${esc(row.locations.join(', ')||'—')}</td></tr>`).join('');
     status('incomingLedgerStatus',`แสดง ${number(shown.length)} จาก ${number(groups.length)} รายการสินค้า · รวม ${number(shown.reduce((sum,row)=>sum+row.palletCount,0))} ป้ายพาเลท${shown.length?'':' · ไม่พบรายการ'}`);
   }
   async function refreshIncomingLedger() {
@@ -235,7 +237,7 @@
       $('tabBadgeIncoming').textContent=`${number(countResult.count)} รอจัดเก็บ`;
       status('incomingListStatus',`แสดง ${number(rows.length)} ป้ายล่าสุด · รอจัดเก็บทั้งหมด ${number(countResult.count)} ป้าย`);
     }
-    $('incomingList').innerHTML=rows.length?rows.map(row=>`<article class="incoming-record"><div class="incoming-record-head"><strong>${esc(row.receiving_no)} · ป้าย ${esc(labelSequence(row))}</strong><span class="incoming-record-status" data-stored="${row.status==='stored'}">${row.status==='stored'?'จัดเก็บแล้ว':'รอจัดเก็บ'}</span></div><div class="incoming-record-name">${esc(row.product_code)} · ${esc(row.product_name)}</div><div class="incoming-record-meta"><span>${number(row.quantity)} ${esc(row.unit)}</span><span>รับ ${esc(WmsDates.date(row.received_on))} ${esc(row.received_time||'')}</span><span>${row.status==='stored'?`ตำแหน่ง ${esc(row.zone)}/${esc(row.slot_code)}`:'ยังไม่มีตำแหน่ง'}</span></div><div class="incoming-record-actions">${row.status==='pending'?`<button type="button" data-select-tag="${esc(row.id)}">เลือกจัดเก็บ</button>`:''}<button type="button" data-print-tag="${esc(row.id)}">พิมพ์ป้ายนี้</button>${row.batch_id?`<button type="button" data-print-batch="${esc(row.batch_id)}">พิมพ์ทั้งชุด</button>`:''}</div></article>`).join(''):'ยังไม่มีป้ายรับเข้า';
+    $('incomingList').innerHTML=rows.length?rows.map(row=>`<article class="incoming-record"><div class="incoming-record-head"><strong>${esc(row.receiving_no)} · ป้าย ${esc(labelSequence(row))}</strong><span class="incoming-record-status" data-stored="${row.status==='stored'}">${row.status==='stored'?'จัดเก็บแล้ว':row.status==='issued'?'จ่ายครบแล้ว':Number(row.issued_quantity||0)>0?'จ่ายบางส่วน':'รอจัดเก็บ'}</span></div><div class="incoming-record-name">${esc(row.product_code)} · ${esc(row.product_name)}</div><div class="incoming-record-meta"><span>${number(row.quantity)} ${esc(row.unit)} · จ่าย/เชื่อมแล้ว ${number(row.issued_quantity||0)} · รอจัดเก็บ ${number(row.status==='pending'?Number(row.quantity)-Number(row.issued_quantity||0):0)}</span><span>รับ ${esc(WmsDates.date(row.received_on))} ${esc(row.received_time||'')}</span><span>${row.status==='stored'?`ตำแหน่ง ${esc(row.zone)}/${esc(row.slot_code)}`:'ยังไม่มีตำแหน่ง'}</span></div><div class="incoming-record-actions">${row.status==='pending'?`<button type="button" data-select-tag="${esc(row.id)}">เลือกจัดเก็บ</button>`:''}<button type="button" data-dispatch-tag="${esc(row.id)}">${row.status==='pending'?'บันทึกจ่ายแล้ว':'ประวัติการจ่าย'}</button><button type="button" data-print-tag="${esc(row.id)}">พิมพ์ป้ายนี้</button>${row.batch_id?`<button type="button" data-print-batch="${esc(row.batch_id)}">พิมพ์ทั้งชุด</button>`:''}</div></article>`).join(''):'ยังไม่มีป้ายรับเข้า';
     $('incomingList')._rows=rows;
     if(!incomingViews.ledger.hidden)refreshIncomingLedger();
     window.PKNotifications?.refresh();
@@ -244,7 +246,7 @@
     const ready=selectedTag?.status==='pending'&&selectedLocation;
     $('incomingPutawaySummary').dataset.ready=String(!!ready);
     $('incomingPutawaySummary').innerHTML=selectedTag
-      ? `<b>${selectedTag.status==='pending'?'✓ พบป้ายพาเลต':'ป้ายนี้จัดเก็บแล้ว'} · ${esc(selectedTag.receiving_no)} / ${esc(labelSequence(selectedTag))}</b><br>${esc(selectedTag.product_code)} · ${esc(selectedTag.product_name)} · ${number(selectedTag.quantity)} ${esc(selectedTag.unit)}<br><b>${selectedLocation?'✓ พบตำแหน่ง':'○ รอระบุตำแหน่ง'}</b>${selectedLocation?` · ${esc(selectedLocation.zone)}/${esc(selectedLocation.slot)}`:''}`
+      ? `<b>${selectedTag.status==='pending'?'✓ พบป้ายพาเลต':selectedTag.status==='issued'?'ป้ายนี้จ่ายครบแล้ว':'ป้ายนี้จัดเก็บแล้ว'} · ${esc(selectedTag.receiving_no)} / ${esc(labelSequence(selectedTag))}</b><br>${esc(selectedTag.product_code)} · ${esc(selectedTag.product_name)} · ${number(Number(selectedTag.quantity)-Number(selectedTag.issued_quantity||0))} ${esc(selectedTag.unit)}<br><b>${selectedLocation?'✓ พบตำแหน่ง':'○ รอระบุตำแหน่ง'}</b>${selectedLocation?` · ${esc(selectedLocation.zone)}/${esc(selectedLocation.slot)}`:''}`
       : `<b>○ รอสแกนป้ายพาเลต</b><br>${selectedLocation?`✓ พบตำแหน่ง ${esc(selectedLocation.zone)}/${esc(selectedLocation.slot)}`:'○ รอระบุตำแหน่ง'}`;
     $('incomingPutaway').disabled=!(selectedTag?.status==='pending'&&selectedLocation&&$('incomingStorer').value.trim()&&!saving);
   }
@@ -260,7 +262,7 @@
     selectedTag=data; $('incomingTagScan').value=PKIncoming.tagPayload(id);
     if (rawScan&&data.status==='pending') playScanSuccess(`tag:${data.id}`);
     updatePutaway();
-    status('incomingPutawayStatus',data.status==='pending'?'อ่านป้ายแล้ว · สแกนหรือเลือกตำแหน่งจัดเก็บ':`ป้ายนี้จัดเก็บแล้วที่ ${data.zone}/${data.slot_code}`,data.status!=='pending');
+    status('incomingPutawayStatus',data.status==='pending'?'อ่านป้ายแล้ว · สแกนหรือเลือกตำแหน่งจัดเก็บ':data.status==='issued'?'ป้ายนี้จ่ายครบแล้ว ไม่มียอดรอจัดเก็บ':`ป้ายนี้จัดเก็บแล้วที่ ${data.zone}/${data.slot_code}`,data.status!=='pending');
   }
   function selectLocation(raw,rawScan=false) {
     selectedLocation=PKIncoming.exactLocation(raw,locations);
@@ -336,7 +338,7 @@
       if(!data?.slot||!data?.tag) throw new Error('ผลการบันทึกไม่ครบ กรุณารีเฟรชตรวจสอบก่อนลองใหม่');
       applyRemoteSlotRow(data.slot,{silent:true,force:true});
       refreshAfterRemoteChange(data.slot.zone,data.slot.slot_code);
-    status('incomingPutawayStatus',`จัดเก็บ ${data.tag.product_code} ที่ ${data.tag.zone}/${data.tag.slot_code} แล้ว · ${number(data.tag.quantity)} ${data.tag.unit}`);
+    status('incomingPutawayStatus',`จัดเก็บ ${data.tag.product_code} ที่ ${data.tag.zone}/${data.tag.slot_code} แล้ว · ${number(Number(data.tag.quantity)-Number(data.tag.issued_quantity||0))} ${data.tag.unit}`);
       selectedTag=null;selectedLocation=null;$('incomingTagScan').value='';$('incomingLocationScan').value='';
       zoneSelect.value='';populateSlotChoices('');
       updatePutaway();
@@ -353,6 +355,9 @@
   function printTags(tags,page,report=message=>status('incomingReceiveStatus',message,true)) {
     if(!page||!tags?.length||typeof qrcode!=='function') {page?.close();report('สร้างป้าย QR ไม่ได้',true);return false;}
     const labelFor=tag=>{
+      if(tag.status==='issued')return `<article class="tag"><h3>จ่ายครบแล้ว</h3><p>${esc(tag.receiving_no)} · ${esc(tag.product_code)}</p><p>รับเดิม ${number(tag.quantity)} ${esc(tag.unit)} · ไม่มีจำนวนรอจัดเก็บ</p></article>`;
+      const issued=Number(tag.issued_quantity||0);
+      if(issued>0)tag={...tag,quantity:Number(tag.quantity)-issued};
       const payload=tag.retrospective?PKBarcode.locationPayload(tag.zone,tag.slot_code):PKIncoming.tagPayload(tag.id);
       const qr=qrcode(0,'M');qr.addData(payload);qr.make();
       return `<article class="tag"><header><b>FM-ST-21 ใบกำกับสินค้าบรรจุภัณฑ์</b><strong>${esc(labelSequence(tag))}</strong></header>${tag.retrospective?`<p><b>ป้ายจากยอดคงเหลือ · ${esc(tag.zone)}/${esc(tag.slot_code)}</b></p>`:''}<p>Receiving No.: <b class="tag-nowrap">${esc(tag.receiving_no)}</b></p><p>Supplier: ${esc(tag.supplier_name)}</p><p>Product Code: <b class="tag-nowrap">${esc(tag.product_code)}</b></p><p class="product-name">Product Name: ${esc(tag.product_name)}</p><p>Lot: <span class="tag-nowrap">${esc(tag.lot_no||'—')}</span></p>${tag.retrospective?'':`<p>จำนวนรวม: <span class="tag-nowrap">${number(tag.batch_total_quantity||tag.quantity)} ${esc(tag.unit)}</span> · ${number(tag.batch_total||1)} พาเลต</p>`}<p>${tag.retrospective?'จำนวนคงเหลือในพาเลต':'จำนวนในพาเลต'}: <b class="tag-nowrap">${number(tag.quantity)} ${esc(tag.unit)}</b></p><p class="tag-date-line"><span>วันที่รับ: ${esc(WmsDates.date(tag.received_on))}</span><span>· เวลารับเข้า: ${esc(tag.received_time||'—')}</span><span>· ผลิต: ${esc(WmsDates.date(tag.manufactured_on))}</span><span>· หมดอายุ: ${esc(WmsDates.date(tag.expires_on))}</span></p><div class="qr">${qr.createSvgTag(3,12)}<small>${esc(payload)}${tag.retrospective?' · QR ตำแหน่ง · ไม่ใช่รายการรับเข้าใหม่':''}</small></div><footer class="tag-revision">FM-ST-021 Rev.No.00 Date.21/12/26</footer></article>`;
@@ -376,6 +381,7 @@
     if(select) {showIncomingView('putaway',true);selectTag(PKIncoming.tagPayload(select.dataset.selectTag));}
   });
   $('incomingRefresh').addEventListener('click',refreshList);
+  window.addEventListener('wms:incoming-dispatched',()=>{selectedTag=null;updatePutaway();refreshList();});
   async function stopCamera() {
     const active=camera,wasRunning=cameraRunning;
     cameraGeneration++;camera=null;cameraRunning=false;cameraStarting=false;
