@@ -239,8 +239,30 @@
   let selectedCode = '', shown = 100;
   let historyRange = defaultHistoryRange();
   let showAll = false;
+  let pendingGeneration = 0;
+  window.addEventListener('wms:account-changed', () => { ++pendingGeneration; detailEl.querySelector('.product-history-pending')?.replaceChildren(); });
+  window.addEventListener('wms:incoming-dispatched', () => { if(selectedCode) renderDetail(); });
+
+  async function loadPendingReceipts(code, target, generation) {
+    try {
+      if (!supabaseClient?.from) throw new Error('ไม่พร้อมเชื่อมต่อข้อมูลรับเข้า');
+      const rows=[];
+      for(let offset=0;;offset+=500){
+        const {data,error}=await supabaseClient.from('incoming_pallets').select('*').eq('product_code',code).eq('status','pending').order('received_on',{ascending:true}).order('id',{ascending:true}).range(offset,offset+499);
+        if(generation!==pendingGeneration || !target.isConnected)return;
+        if(error)throw new Error(error.message);
+        rows.push(...(data||[]));
+        if((data||[]).length<500)break;
+      }
+      const pending=rows.filter(row=>row.status==='pending' && !String(row.zone||'').trim() && !String(row.slot_code||'').trim() && codeKey(row.product_code)===code && Number(row.quantity)-Number(row.issued_quantity||0)>0);
+      const totals=new Map();
+      for(const row of pending)totals.set(row.unit,(totals.get(row.unit)||0)+Number(row.quantity)-Number(row.issued_quantity||0));
+      target.innerHTML=`<h3>รายการที่รอจัดเก็บ · ${fmt(pending.length)} พาเลท</h3><p>${[...totals].map(([unit,quantity])=>`${fmt(quantity)} ${escape(unit)}`).join(' · ')||'ไม่มีรายการรอจัดเก็บสำหรับรหัสนี้'}</p><p class="product-history-note">สินค้ารับเข้าที่ยังอยู่นอกโลเคชั่น หักจำนวนจ่าย/เชื่อมแล้ว แยกจากประวัติพาเลตและผลต่างสต็อกด้านบน ไม่จำกัดตามช่วงวันที่ประวัติ</p>${pending.length?`<div class="product-history-table-wrap product-history-pending-table"><table><thead><tr><th>วันที่รับ</th><th>RECEIVING NO.</th><th>ป้ายพาเลท</th><th>รหัสสินค้า</th><th>ชื่อสินค้า</th><th>เลขที่ PO</th><th class="num">คงเหลือรอจัดเก็บ</th><th>หน่วย</th></tr></thead><tbody>${pending.map(row=>`<tr><td>${escape(WmsDates.date(row.received_on))}</td><td>${escape(row.receiving_no)}</td><td>${escape(row.batch_index||row.running_no||1)}/${escape(row.batch_total||1)}</td><td>${escape(row.product_code)}</td><td>${escape(row.product_name)}</td><td>${escape(row.lot_no||'—')}</td><td class="num">${fmt(Number(row.quantity)-Number(row.issued_quantity||0))}</td><td>${escape(row.unit)}</td></tr>`).join('')}</tbody></table></div>`:''}`;
+    }catch(error){if(generation===pendingGeneration&&target.isConnected)target.textContent='โหลดรายการรอจัดเก็บไม่ได้: '+error.message;}
+  }
 
   function renderDetail() {
+    const generation=++pendingGeneration;
     if (!selectedCode) { detailEl.hidden = true; detailEl.innerHTML = ''; return; }
     const latestSuppliers = window.PK_LATEST_SUPPLIERS || {};
     const product = buildCatalog(STOCK.items, SLOT_ITEMS, latestSuppliers).find(row => row.code === selectedCode);
@@ -269,6 +291,13 @@
         <p class="product-history-note">${showAll ? 'แสดงรายการทั้งหมดโดยไม่จำกัดวันที่ รวมรายการที่ไม่ระบุวันที่' : 'กรองตามวันที่รายการ รวมวันเริ่มต้นและวันสิ้นสุด รายการที่ไม่ระบุวันที่จะไม่แสดงในช่วงวันที่'} · เรียงจากเก่าไปใหม่ ยอดสะสมและการเทียบสต็อกคำนวณจากประวัติทั้งหมด</p>
         <p class="product-history-note">คอลัมน์ “บันทึกเมื่อ” แสดงวันและเวลาไทยที่ระบบบันทึก อาจต่างจากวันที่รายการ เครื่องหมาย “—” หมายถึงไม่มีเวลาบันทึกในข้อมูลย้อนหลัง</p>
         <p class="product-history-note">รายการรับเข้า เบิก รับคืน ย้าย และตัดจำหน่าย อ้างอิงบันทึกพาเลตในระบบ สต็อกที่อัปเดตเป็นยอดคงเหลือ ไม่ใช่ประวัติรายการ</p></section>`;
+    const pendingSection=document.createElement('section');
+    pendingSection.className='product-history-section product-history-pending';
+    pendingSection.setAttribute('aria-label','รายการที่รอจัดเก็บ');
+    pendingSection.textContent='กำลังโหลดรายการรอจัดเก็บ…';
+    detailEl.querySelector('.product-history-reconcile')?.parentNode.insertBefore(pendingSection,detailEl.querySelector('.product-history-reconcile').nextSibling);
+    if(!pendingSection.isConnected)detailEl.append(pendingSection);
+    loadPendingReceipts(selectedCode,pendingSection,generation);
     for (const id of ['productHistoryFrom','productHistoryTo']) {
       detailEl.querySelector(`#${id}`).addEventListener('change', () => {
         const from = detailEl.querySelector('#productHistoryFrom');
