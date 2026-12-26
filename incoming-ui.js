@@ -27,10 +27,11 @@
     const groups=new Map();
     for(const row of rows){
       const key=JSON.stringify([row.receiving_no,row.product_code,row.lot_no,row.unit,row.received_on,row.received_time,row.supplier_name,row.received_by]);
-      if(!groups.has(key))groups.set(key,{...row,quantity:0,palletCount:0,storedCount:0,issuedTotal:0,pendingTotal:0,locations:[]});
+      if(!groups.has(key))groups.set(key,{...row,quantity:0,palletCount:0,storedCount:0,issuedTotal:0,pendingTotal:0,locations:[],tags:[]});
       const group=groups.get(key);
       group.quantity=Number((group.quantity+Number(row.quantity)).toFixed(3));
       group.palletCount++;
+      group.tags.push({id:row.id,index:row.batch_index||row.running_no||1,status:row.status,remaining:Number(row.quantity)-Number(row.issued_quantity||0)});
       group.issuedTotal+=Number(row.issued_quantity||0);
       if(row.status==='pending')group.pendingTotal+=Number(row.quantity)-Number(row.issued_quantity||0);
       if(row.status==='stored'){
@@ -46,7 +47,7 @@
     if(from&&to&&from>to){$('incomingLedgerRows').replaceChildren();status('incomingLedgerStatus','วันที่เริ่มต้องไม่เกินวันที่สิ้นสุด',true);return;}
     const groups=summarizeIncomingLedger(ledgerRows);
     const shown=groups.filter(row=>(!from||row.received_on>=from)&&(!to||row.received_on<=to)&&(!query||[row.receiving_no,row.product_code,row.product_name,row.supplier_name,row.lot_no,row.received_by].some(value=>String(value||'').toLowerCase().includes(query))));
-    $('incomingLedgerRows').innerHTML=shown.map(row=>`<tr><td>${esc(WmsDates.date(row.received_on))}</td><td>${esc(row.received_time||'—')}</td><td>${esc(row.receiving_no)}</td><td>${number(row.palletCount)}</td><td>${esc(row.product_code)}</td><td>${esc(row.product_name)}</td><td>${esc(number(row.quantity))}<br><small>จ่าย/เชื่อม ${number(row.issuedTotal)} · รอจัดเก็บ ${number(row.pendingTotal)}</small></td><td>${esc(row.unit)}</td><td>${esc(row.lot_no||'—')}</td><td>${esc(row.supplier_name)}</td><td>${esc(row.received_by||'—')}</td><td>${row.issuedTotal===row.quantity?'จ่ายครบแล้ว':row.pendingTotal===0?'ปิดงานแล้ว':row.storedCount===row.palletCount?'จัดเก็บแล้ว':row.storedCount?`จัดเก็บแล้ว ${number(row.storedCount)}/${number(row.palletCount)} พาเลท`:'รอจัดเก็บ'}</td><td>${esc(row.locations.join(', ')||'—')}</td></tr>`).join('');
+    $('incomingLedgerRows').innerHTML=shown.map(row=>`<tr><td>${esc(WmsDates.date(row.received_on))}</td><td>${esc(row.received_time||'—')}</td><td>${esc(row.receiving_no)}</td><td>${number(row.palletCount)}<details><summary>จัดการป้าย</summary>${row.tags.map(tag=>`<button type="button" data-dispatch-tag="${esc(tag.id)}">ป้าย ${number(tag.index)} · ${tag.status === 'pending' ? 'บันทึกจ่ายแล้ว' : 'ประวัติการจ่าย'}</button>`).join('')}</details></td><td>${esc(row.product_code)}</td><td>${esc(row.product_name)}</td><td>${esc(number(row.quantity))}<br><small>จ่าย/เชื่อม ${number(row.issuedTotal)} · รอจัดเก็บ ${number(row.pendingTotal)}</small></td><td>${esc(row.unit)}</td><td>${esc(row.lot_no||'—')}</td><td>${esc(row.supplier_name)}</td><td>${esc(row.received_by||'—')}</td><td>${row.issuedTotal===row.quantity?'จ่ายครบแล้ว':row.storedCount===row.palletCount?'จัดเก็บแล้ว':row.pendingTotal===0?'ปิดงานแล้ว':row.storedCount?`จัดเก็บแล้ว ${number(row.storedCount)}/${number(row.palletCount)} พาเลท`:'รอจัดเก็บ'}</td><td>${esc(row.locations.join(', ')||'—')}</td></tr>`).join('');
     status('incomingLedgerStatus',`แสดง ${number(shown.length)} จาก ${number(groups.length)} รายการสินค้า · รวม ${number(shown.reduce((sum,row)=>sum+row.palletCount,0))} ป้ายพาเลท${shown.length?'':' · ไม่พบรายการ'}`);
   }
   async function refreshIncomingLedger() {

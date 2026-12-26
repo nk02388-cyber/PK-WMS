@@ -66,5 +66,5 @@
   }catch(error){if(current===generation)dialog.querySelector('[role="status"]').textContent='โหลดไม่ได้: '+error.message;}
  }
  dialog.addEventListener('click',event=>{if(event.target.closest('[data-dispatch-close]'))close();});
- document.getElementById('incomingList').addEventListener('click',event=>{const b=event.target.closest('[data-dispatch-tag]');if(b)open(b.dataset.dispatchTag);});
+ for(const id of ['incomingList','incomingLedgerRows'])document.getElementById(id).addEventListener('click',event=>{const b=event.target.closest('[data-dispatch-tag]');if(b)open(b.dataset.dispatchTag);});
 })();
